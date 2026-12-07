@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frameint — Creative, Tech & AI Studio</title>
+<meta name="theme-color" content="#061641">
+<meta name="description" content="Frameint customer app — explore services, build your project, get a quote.">
+<link rel="icon" href="assets/frameint-logo.webp">
+<style>
+/* ============ RESET & TOKENS ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --navy:#061641;
+  --navy-soft:#0b2159;
+  --blue:#0875F9;
+  --blue-soft:#4aa0ff;
+  --blue-dim:rgba(8,117,249,0.1);
+  --white:#FFFFFF;
+  --bg:#F4F7FC;
+  --grey-100:#eef2f9;
+  --grey-200:#e3e9f3;
+  --grey-400:#9aa7c2;
+  --grey-600:#5c6b8a;
+  --text:#0d1b3e;
+  --text-dim:#5c6b8a;
+  --danger:#e4483b;
+  --success:#17a673;
+  --radius-sm:10px;
+  --radius-md:16px;
+  --radius-lg:24px;
+  --radius-xl:32px;
+  --shadow-sm:0 2px 8px rgba(6,22,65,0.06);
+  --shadow-md:0 8px 24px rgba(6,22,65,0.10);
+  --shadow-lg:0 16px 40px rgba(6,22,65,0.16);
+  --shadow-blue:0 10px 28px rgba(8,117,249,0.28);
+  --nav-h:72px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --font: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+html,body{height:100%;}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit;}
+input,textarea,select{font-family:inherit;}
+img{display:block;max-width:100%;}
+a{color:inherit;text-decoration:none;}
+
+/* ============ DESKTOP PRESENTATION ============ */
+.stage{
+  min-height:100dvh;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(8,117,249,0.25), transparent 55%),
+    radial-gradient(circle at 85% 85%, rgba(8,117,249,0.15), transparent 50%),
+    linear-gradient(160deg, #040e2e 0%, #061641 55%, #0a1f52 100%);
+  padding:40px 20px;
+}
+.phone-frame{
+  position:relative;
+  width:390px;
+  height:844px;
+  max-height:92dvh;
+  background:#000;
+  border-radius:52px;
+  padding:14px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.55), 0 0 0 2px rgba(255,255,255,0.05) inset;
+  flex-shrink:0;
+}
+.phone-notch{
+  position:absolute;
+  top:14px;left:50%;
+  transform:translateX(-50%);
+  width:120px;height:26px;
+  background:#000;
+  border-radius:0 0 18px 18px;
+  z-index:50;
+  display:flex;align-items:center;justify-content:center;
+  gap:6px;
+}
+.phone-notch::after{
+  content:'';
+  width:8px;height:8px;border-radius:50%;
+  background:#111;
+  box-shadow:inset 0 0 0 1.5px #222;
+}
+.phone-screen{
+  position:relative;
+  width:100%;height:100%;
+  background:var(--bg);
+  border-radius:38px;
+  overflow:hidden;
+}
+.brand-footer{
+  position:absolute;
+  bottom:16px;left:0;right:0;
+  text-align:center;
+  color:rgba(255,255,255,0.35);
+  font-size:12px;
+  letter-spacing:0.5px;
+}
+
+/* On real mobile: strip the frame entirely */
+@media (max-width:480px), (pointer:coarse) and (max-width:900px){
+  .stage{padding:0;background:var(--bg);min-height:100dvh;}
+  .phone-frame{
+    width:100vw;height:100dvh;height:100dvh;
+    max-height:none;
+    padding:0;border-radius:0;box-shadow:none;background:transparent;
+  }
+  .phone-notch{display:none;}
+  .phone-screen{border-radius:0;height:100%;width:100%;}
+  .brand-footer{display:none;}
+}
+
+/* ============ APP SHELL ============ */
+.app{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+}
+.screens{
+  position:relative;
+  flex:1;
+  overflow:hidden;
+}
+.screen{
+  position:absolute;inset:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  opacity:0;
+  transform:translateY(8px);
+  pointer-events:none;
+  transition:opacity .28s ease, transform .28s ease;
+  padding-bottom:calc(var(--nav-h) + var(--safe-b) + 24px);
+}
+.screen.active{
+  opacity:1;transform:translateY(0);
+  pointer-events:auto;
+}
+/* checkout & confirm screens manage their own internal scroll/footer layout */
+.screen[data-screen="checkout"],
+.screen[data-screen="confirm"]{
+  overflow:hidden;padding-bottom:0;
+}
+@media (prefers-reduced-motion:reduce){
+  .screen{transition:opacity .01s linear;transform:none;}
+}
+
+/* ============ BOTTOM NAV ============ */
+.bottom-nav{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:calc(var(--nav-h) + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  background:rgba(255,255,255,0.92);
+  backdrop-filter:blur(16px) saturate(1.5);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  border-top:1px solid var(--grey-200);
+  display:flex;
+  z-index:200;
+  box-shadow:0 -4px 20px rgba(6,22,65,0.06);
+}
+.nav-btn{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;
+  height:var(--nav-h);
+  color:var(--grey-400);
+  position:relative;
+  transition:color .18s ease;
+}
+.nav-btn svg{width:23px;height:23px;transition:transform .18s ease;}
+.nav-btn span{font-size:10.5px;font-weight:600;letter-spacing:0.1px;}
+.nav-btn.active{color:var(--blue);}
+.nav-btn.active svg{transform:translateY(-1px) scale(1.06);}
+.nav-btn:active svg{transform:scale(0.88);}
+.nav-cart-badge{
+  position:absolute;top:2px;right:calc(50% - 20px);
+  min-width:16px;height:16px;padding:0 4px;
+  background:var(--danger);
+  color:#fff;font-size:9.5px;font-weight:700;
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(228,72,59,0.4);
+  transform:scale(0);
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+}
+.nav-cart-badge.show{transform:scale(1);}
+
+/* ============ SCROLL-TOP HEADER COMMON ============ */
+.top-bar{
+  position:sticky;top:0;z-index:40;
+  background:var(--bg);
+  padding:calc(14px + var(--safe-t)) 18px 10px;
+}
+.page-title{font-size:22px;font-weight:800;color:var(--navy);letter-spacing:-0.3px;}
+.page-sub{font-size:13px;color:var(--text-dim);margin-top:2px;}
+
+/* ============ SEARCH BAR ============ */
+.search-bar{
+  display:flex;align-items:center;gap:10px;
+  background:var(--white);
+  border:1.5px solid var(--grey-200);
+  border-radius:var(--radius-lg);
+  padding:12px 16px;
+  box-shadow:var(--shadow-sm);
+  margin:10px 18px 4px;
+}
+.search-bar svg{width:19px;height:19px;color:var(--grey-400);flex-shrink:0;}
+.search-bar input{
+  flex:1;border:none;outline:none;background:none;
+  font-size:14.5px;color:var(--text);
+}
+.search-bar input::placeholder{color:var(--grey-400);}
+.search-clear{color:var(--grey-400);padding:2px;}
+
+/* ============ HOME ============ */
+.home-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(16px + var(--safe-t)) 18px 6px;
+}
+.home-brand{display:flex;align-items:center;gap:10px;}
+.home-logo{width:36px;height:36px;border-radius:9px;object-fit:cover;box-shadow:var(--shadow-sm);}
+.home-greet-label{font-size:11.5px;color:var(--text-dim);font-weight:600;letter-spacing:0.2px;}
+.home-greet-name{font-size:16px;font-weight:800;color:var(--navy);margin-top:-1px;}
+.home-icons{display:flex;gap:8px;}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;
+  background:var(--white);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--shadow-sm);
+  color:var(--navy);
+  position:relative;
+  transition:transform .15s ease;
+}
+.icon-btn:active{transform:scale(0.92);}
+.icon-btn svg{width:19px;height:19px;}
+.icon-dot{
+  position:absolute;top:7px;right:7px;
+  width:7px;height:7px;border-radius:50%;
+  background:var(--danger);border:1.5px solid #fff;
+}
+
+.hero-banner{
+  margin:14px 18px 6px;
+  border-radius:var(--radius-xl);
+  background:linear-gradient(135deg,var(--navy) 0%, var(--navy-soft) 55%, #0d2a6b 100%);
+  padding:26px 22px 24px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:var(--shadow-lg);
+}
+.hero-glow{
+  position:absolute;width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle, rgba(8,117,249,0.55), transparent 70%);
+  top:-60px;right:-50px;
+  animation:float-glow 7s ease-in-out infinite;
+}
+.hero-glow2{
+  position:absolute;width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle, rgba(74,160,255,0.35), transparent 70%);
+  bottom:-40px;left:-30px;
+  animation:float-glow 9s ease-in-out infinite reverse;
+}
+@keyframes float-glow{0%,100%{transform:translate(0,0);}50%{transform:translate(-12px,14px);}}
+@media (prefers-reduced-motion:reduce){.hero-glow,.hero-glow2{animation:none;}}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,0.12);
+  color:var(--blue-soft);
+  font-size:10.5px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;
+  padding:5px 11px;border-radius:20px;
+  position:relative;z-index:2;
+  margin-bottom:12px;
+}
+.hero-title{
+  color:#fff;font-size:22px;font-weight:800;line-height:1.28;
+  position:relative;z-index:2;max-width:260px;
+  letter-spacing:-0.3px;
+}
+.hero-sub{
+  color:rgba(255,255,255,0.68);font-size:13px;line-height:1.5;
+  margin-top:9px;max-width:270px;position:relative;z-index:2;
+}
+.hero-cta{
+  margin-top:18px;
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--blue);
+  color:#fff;font-size:14px;font-weight:700;
+  padding:12px 20px;border-radius:14px;
+  box-shadow:var(--shadow-blue);
+  position:relative;z-index:2;
+  transition:transform .15s ease;
+}
+.hero-cta:active{transform:scale(0.96);}
+.hero-cta svg{width:15px;height:15px;}
+
+.section-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:22px 18px 10px;
+}
+.section-title{font-size:16.5px;font-weight:800;color:var(--navy);}
+.section-link{font-size:12.5px;font-weight:700;color:var(--blue);}
+
+.cat-scroll{
+  display:flex;gap:11px;
+  overflow-x:auto;
+  padding:2px 18px 6px;
+  scrollbar-width:none;
+}
+.cat-scroll::-webkit-scrollbar{display:none;}
+.cat-chip{
+  flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  width:72px;
+  transition:transform .15s ease;
+}
+.cat-chip:active{transform:scale(0.93);}
+.cat-chip-icon{
+  width:56px;height:56px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--white);
+  box-shadow:var(--shadow-sm);
+  color:var(--blue);
+}
+.cat-chip-icon svg{width:25px;height:25px;}
+.cat-chip span{font-size:10.5px;font-weight:700;color:var(--text);text-align:center;line-height:1.25;}
+
+.pop-scroll{
+  display:flex;gap:13px;
+  overflow-x:auto;
+  padding:4px 18px 10px;
+  scrollbar-width:none;
+}
+.pop-scroll::-webkit-scrollbar{display:none;}
+.pop-card{
+  flex-shrink:0;width:196px;
+  background:var(--white);
+  border-radius:var(--radius-md);
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.pop-card:active{transform:scale(0.97);}
+.pop-card-top{
+  height:88px;
+  background:linear-gradient(135deg, var(--blue-dim), rgba(8,117,249,0.03));
+  display:flex;align-items:center;justify-content:center;
+  color:var(--blue);
+  position:relative;
+}
+.pop-card-top svg{width:34px;height:34px;}
+.pop-card-badge{
+  position:absolute;top:8px;left:8px;
+  background:var(--navy);color:#fff;
+  font-size:9px;font-weight:700;letter-spacing:0.3px;
+  padding:3px 8px;border-radius:7px;
+}
+.pop-card-body{padding:12px 13px 14px;}
+.pop-card-name{font-size:13.5px;font-weight:800;color:var(--navy);line-height:1.3;}
+.pop-card-price{font-size:12.5px;font-weight:700;color:var(--blue);margin-top:5px;}
+.pop-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;}
+.pop-card-time{font-size:10.5px;color:var(--text-dim);display:flex;align-items:center;gap:3px;}
+.pop-card-time svg{width:11px;height:11px;}
+
+.ai-banner{
+  margin:16px 18px 4px;
+  border-radius:var(--radius-xl);
+  background:linear-gradient(120deg, #0875F9 0%, #0657c9 50%, #061641 120%);
+  padding:22px;
+  position:relative;overflow:hidden;
+  box-shadow:0 14px 32px rgba(8,117,249,0.3);
+}
+.ai-banner::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255,255,255,0.18), transparent 45%);
+}
+.ai-banner-flag{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,0.18);
+  color:#fff;font-size:10px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;
+  padding:4px 10px;border-radius:16px;position:relative;z-index:2;
+}
+.ai-banner-flag svg{width:11px;height:11px;}
+.ai-banner-title{color:#fff;font-size:18px;font-weight:800;margin-top:11px;position:relative;z-index:2;max-width:230px;line-height:1.3;}
+.ai-banner-sub{color:rgba(255,255,255,0.75);font-size:12.5px;margin-top:6px;position:relative;z-index:2;max-width:240px;line-height:1.5;}
+.ai-banner-price{color:#fff;font-size:14px;font-weight:700;margin-top:12px;position:relative;z-index:2;}
+.ai-banner-btn{
+  margin-top:13px;display:inline-flex;align-items:center;gap:6px;
+  background:#fff;color:var(--navy);font-size:13px;font-weight:800;
+  padding:10px 17px;border-radius:12px;position:relative;z-index:2;
+  transition:transform .15s ease;
+}
+.ai-banner-btn:active{transform:scale(0.95);}
+.ai-banner-btn svg{width:13px;height:13px;}
+
+.steps-wrap{padding:4px 18px 6px;}
+.step-row{
+  display:flex;gap:13px;align-items:flex-start;
+  padding:11px 0;
+}
+.step-num{
+  width:30px;height:30px;border-radius:50%;
+  background:var(--blue-dim);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;flex-shrink:0;
+}
+.step-row:not(:last-child){
+  position:relative;
+}
+.step-row:not(:last-child)::after{
+  content:'';position:absolute;left:14.5px;top:30px;bottom:-11px;
+  width:1.5px;background:var(--grey-200);
+}
+.step-text-title{font-size:13.5px;font-weight:700;color:var(--navy);}
+.step-text-sub{font-size:12px;color:var(--text-dim);margin-top:2px;line-height:1.4;}
+
+.support-card{
+  margin:18px 18px 10px;
+  background:var(--white);
+  border-radius:var(--radius-lg);
+  padding:18px;
+  display:flex;align-items:center;gap:14px;
+  box-shadow:var(--shadow-sm);
+  border:1px solid var(--grey-200);
+}
+.support-icon{
+  width:48px;height:48px;border-radius:14px;
+  background:linear-gradient(135deg,var(--navy),var(--navy-soft));
+  display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;
+}
+.support-icon svg{width:22px;height:22px;}
+.support-title{font-size:14px;font-weight:800;color:var(--navy);}
+.support-sub{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.support-arrow{color:var(--grey-400);margin-left:auto;}
+
+/* ============ EXPLORE ============ */
+.chip-row{
+  display:flex;gap:9px;overflow-x:auto;padding:8px 18px 12px;scrollbar-width:none;
+}
+.chip-row::-webkit-scrollbar{display:none;}
+.chip{
+  flex-shrink:0;
+  padding:9px 16px;border-radius:20px;
+  background:var(--white);
+  font-size:12.5px;font-weight:700;color:var(--text);
+  border:1.5px solid var(--grey-200);
+  transition:all .15s ease;
+  white-space:nowrap;
+}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.chip:active{transform:scale(0.95);}
+
+.service-list{padding:4px 18px 10px;display:flex;flex-direction:column;gap:12px;}
+.svc-card{
+  background:var(--white);
+  border-radius:var(--radius-lg);
+  padding:14px;
+  display:flex;gap:13px;
+  box-shadow:var(--shadow-sm);
+  border:1px solid var(--grey-200);
+  animation:card-in .4s ease both;
+  transition:transform .15s ease;
+}
+.svc-card:active{transform:scale(0.985);}
+@keyframes card-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@media (prefers-reduced-motion:reduce){.svc-card{animation:none;}}
+.svc-card.flagship{
+  background:linear-gradient(135deg, var(--navy) 0%, #0d2a6b 100%);
+  border:none;
+}
+.svc-icon{
+  width:58px;height:58px;border-radius:16px;flex-shrink:0;
+  background:var(--blue-dim);
+  display:flex;align-items:center;justify-content:center;color:var(--blue);
+}
+.svc-card.flagship .svc-icon{background:rgba(255,255,255,0.14);color:#fff;}
+.svc-icon svg{width:26px;height:26px;}
+.svc-body{flex:1;min-width:0;}
+.svc-top-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.svc-name{font-size:14.5px;font-weight:800;color:var(--navy);line-height:1.3;}
+.svc-card.flagship .svc-name{color:#fff;}
+.svc-flag-badge{
+  display:inline-flex;align-items:center;gap:3px;
+  background:var(--blue);color:#fff;font-size:9px;font-weight:800;
+  padding:3px 7px;border-radius:7px;margin-bottom:5px;letter-spacing:0.3px;
+}
+.svc-flag-badge svg{width:9px;height:9px;}
+.svc-desc{font-size:12px;color:var(--text-dim);margin-top:4px;line-height:1.45;}
+.svc-card.flagship .svc-desc{color:rgba(255,255,255,0.7);}
+.svc-meta-row{display:flex;align-items:center;gap:12px;margin-top:9px;flex-wrap:wrap;}
+.svc-price{font-size:13.5px;font-weight:800;color:var(--blue);}
+.svc-card.flagship .svc-price{color:#8ec4ff;}
+.svc-turnaround{font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px;}
+.svc-card.flagship .svc-turnaround{color:rgba(255,255,255,0.55);}
+.svc-turnaround svg{width:11px;height:11px;}
+.svc-bottom-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+.svc-view-link{font-size:11.5px;font-weight:700;color:var(--grey-600);}
+.svc-card.flagship .svc-view-link{color:rgba(255,255,255,0.55);}
+.add-btn{
+  display:flex;align-items:center;gap:5px;
+  background:var(--blue);color:#fff;
+  font-size:12px;font-weight:800;
+  padding:8px 14px;border-radius:11px;
+  box-shadow:0 4px 12px rgba(8,117,249,0.3);
+  transition:all .2s cubic-bezier(.34,1.56,.64,1);
+}
+.add-btn svg{width:13px;height:13px;}
+.add-btn.added{
+  background:var(--success);
+  box-shadow:0 4px 12px rgba(23,166,115,0.3);
+}
+.add-btn:active{transform:scale(0.9);}
+.add-btn.pulse{animation:btn-pulse .4s ease;}
+@keyframes btn-pulse{0%{transform:scale(1);}40%{transform:scale(1.18);}100%{transform:scale(1);}}
+
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 30px;text-align:center;
+}
+.empty-illus{
+  width:120px;height:120px;border-radius:50%;
+  background:var(--blue-dim);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--blue);margin-bottom:20px;
+}
+.empty-illus svg{width:52px;height:52px;}
+.empty-title{font-size:16px;font-weight:800;color:var(--navy);}
+.empty-sub{font-size:13px;color:var(--text-dim);margin-top:6px;max-width:240px;line-height:1.5;}
+.empty-cta{
+  margin-top:20px;
+  background:var(--blue);color:#fff;font-size:13.5px;font-weight:800;
+  padding:13px 24px;border-radius:14px;
+  box-shadow:var(--shadow-blue);
+}
+.empty-cta:active{transform:scale(0.95);}
+
+/* ============ BOTTOM SHEET ============ */
+.sheet-overlay{
+  position:absolute;inset:0;z-index:300;
+  background:rgba(6,22,65,0.45);
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease;
+}
+.sheet-overlay.open{opacity:1;pointer-events:auto;}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;
+  max-height:88%;
+  background:var(--bg);
+  border-radius:28px 28px 0 0;
+  transform:translateY(100%);
+  transition:transform .32s cubic-bezier(.32,.72,0,1);
+  display:flex;flex-direction:column;
+  box-shadow:0 -10px 40px rgba(0,0,0,0.25);
+}
+.sheet-overlay.open .sheet{transform:translateY(0);}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-overlay{transition:none;}}
+.sheet-handle{
+  width:40px;height:4.5px;border-radius:3px;
+  background:var(--grey-200);
+  margin:11px auto 2px;flex-shrink:0;
+}
+.sheet-body{overflow-y:auto;padding:14px 20px calc(20px + var(--safe-b));-webkit-overflow-scrolling:touch;}
+.sheet-close{
+  position:absolute;top:14px;right:16px;z-index:5;
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(6,22,65,0.06);
+  display:flex;align-items:center;justify-content:center;
+}
+.sheet-icon-lg{
+  width:70px;height:70px;border-radius:20px;
+  background:var(--blue-dim);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:14px;
+}
+.sheet-icon-lg svg{width:32px;height:32px;}
+.sheet-title{font-size:19px;font-weight:800;color:var(--navy);line-height:1.3;}
+.sheet-flag{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--blue);color:#fff;font-size:10px;font-weight:800;
+  padding:4px 9px;border-radius:8px;margin-bottom:8px;
+}
+.sheet-price-row{
+  display:flex;align-items:center;gap:16px;margin:12px 0;
+  padding:13px 15px;background:var(--white);border-radius:14px;
+  border:1px solid var(--grey-200);
+}
+.sheet-price-col{flex:1;}
+.sheet-price-label{font-size:10.5px;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:0.3px;}
+.sheet-price-val{font-size:15px;font-weight:800;color:var(--navy);margin-top:3px;}
+.sheet-price-val.blue{color:var(--blue);}
+.sheet-divider-v{width:1px;background:var(--grey-200);align-self:stretch;}
+.sheet-desc{font-size:13.5px;color:var(--text-dim);line-height:1.6;margin-top:8px;}
+.sheet-sub-h{font-size:13px;font-weight:800;color:var(--navy);margin:18px 0 9px;}
+.deliv-list{display:flex;flex-direction:column;gap:9px;}
+.deliv-item{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--text);}
+.deliv-item svg{width:16px;height:16px;color:var(--success);flex-shrink:0;margin-top:1px;}
+
+.req-field{margin-bottom:14px;}
+.req-label{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:7px;display:block;}
+.req-input,.req-textarea,.req-select{
+  width:100%;padding:12px 14px;
+  background:var(--white);border:1.5px solid var(--grey-200);
+  border-radius:12px;font-size:13.5px;color:var(--text);
+  outline:none;transition:border-color .15s ease;
+}
+.req-input:focus,.req-textarea:focus,.req-select:focus{border-color:var(--blue);}
+.req-textarea{resize:vertical;min-height:70px;}
+.req-chip-group{display:flex;flex-wrap:wrap;gap:8px;}
+.req-chip{
+  padding:9px 14px;border-radius:12px;
+  background:var(--white);border:1.5px solid var(--grey-200);
+  font-size:12.5px;font-weight:700;color:var(--text);
+  transition:all .15s ease;
+}
+.req-chip.sel{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+.sheet-cta-bar{
+  display:flex;gap:10px;padding:14px 20px calc(14px + var(--safe-b));
+  background:var(--bg);border-top:1px solid var(--grey-200);flex-shrink:0;
+}
+.btn-primary{
+  flex:1;background:var(--blue);color:#fff;font-size:14.5px;font-weight:800;
+  padding:15px;border-radius:15px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:var(--shadow-blue);
+  transition:transform .15s ease;
+}
+.btn-primary:active{transform:scale(0.97);}
+.btn-primary.added{background:var(--success);box-shadow:0 10px 24px rgba(23,166,115,0.3);}
+.btn-primary:disabled{background:var(--grey-400);box-shadow:none;opacity:0.7;}
+.btn-primary svg{width:16px;height:16px;}
+.btn-secondary{
+  flex:1;background:var(--white);color:var(--navy);font-size:14.5px;font-weight:800;
+  padding:15px;border-radius:15px;border:1.5px solid var(--grey-200);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .15s ease;
+}
+.btn-secondary:active{transform:scale(0.97);}
+
+/* ============ CART ============ */
+.cart-item{
+  background:var(--white);border-radius:var(--radius-lg);padding:14px;
+  display:flex;gap:12px;box-shadow:var(--shadow-sm);
+  border:1px solid var(--grey-200);margin:0 18px 12px;
+  animation:card-in .3s ease both;
+}
+.cart-item-icon{
+  width:50px;height:50px;border-radius:14px;flex-shrink:0;
+  background:var(--blue-dim);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;
+}
+.cart-item-icon svg{width:22px;height:22px;}
+.cart-item-body{flex:1;min-width:0;}
+.cart-item-name{font-size:13.5px;font-weight:800;color:var(--navy);}
+.cart-item-price{font-size:12.5px;font-weight:700;color:var(--blue);margin-top:3px;}
+.cart-item-reqs{font-size:11px;color:var(--text-dim);margin-top:5px;line-height:1.4;}
+.cart-item-actions{display:flex;gap:14px;margin-top:9px;}
+.cart-action-btn{
+  display:flex;align-items:center;gap:4px;
+  font-size:11.5px;font-weight:700;color:var(--grey-600);
+}
+.cart-action-btn svg{width:13px;height:13px;}
+.cart-action-btn.danger{color:var(--danger);}
+
+.ai-care-card{
+  margin:0 18px 12px;background:var(--white);border-radius:var(--radius-lg);
+  padding:15px;border:1.5px solid var(--blue-dim);box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;gap:12px;
+}
+.ai-care-icon{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  background:var(--blue-dim);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;
+}
+.ai-care-icon svg{width:20px;height:20px;}
+.ai-care-title{font-size:13px;font-weight:800;color:var(--navy);}
+.ai-care-sub{font-size:11.5px;color:var(--text-dim);margin-top:2px;}
+.switch{
+  width:44px;height:26px;border-radius:14px;background:var(--grey-200);
+  position:relative;flex-shrink:0;transition:background .2s ease;
+}
+.switch.on{background:var(--blue);}
+.switch::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:20px;height:20px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,0.2);
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1);
+}
+.switch.on::after{transform:translateX(18px);}
+
+.bundle-card{
+  margin:4px 18px 16px;
+  background:linear-gradient(135deg,var(--navy),var(--navy-soft));
+  border-radius:var(--radius-lg);padding:16px;
+  display:flex;align-items:center;gap:12px;
+}
+.bundle-icon{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  background:rgba(255,255,255,0.14);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+}
+.bundle-icon svg{width:20px;height:20px;}
+.bundle-title{font-size:13px;font-weight:800;color:#fff;}
+.bundle-sub{font-size:11.5px;color:rgba(255,255,255,0.65);margin-top:2px;}
+.bundle-arrow{color:rgba(255,255,255,0.5);margin-left:auto;flex-shrink:0;}
+
+.cart-summary-bar{
+  position:absolute;left:0;right:0;
+  bottom:calc(var(--nav-h) + var(--safe-b));
+  z-index:150;
+  background:var(--white);
+  border-top:1px solid var(--grey-200);
+  padding:14px 18px 14px;
+  box-shadow:0 -8px 24px rgba(6,22,65,0.08);
+  transform:translateY(calc(100% + var(--nav-h) + var(--safe-b)));
+  transition:transform .3s cubic-bezier(.32,.72,0,1);
+}
+.cart-summary-bar.show{transform:translateY(0);}
+.cart-sum-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.cart-sum-label{font-size:11.5px;color:var(--text-dim);font-weight:600;}
+.cart-sum-val{font-size:16px;font-weight:800;color:var(--navy);}
+.checkout-btn{
+  width:100%;background:var(--blue);color:#fff;font-size:15px;font-weight:800;
+  padding:15px;border-radius:15px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:var(--shadow-blue);
+  transition:transform .15s ease;
+}
+.checkout-btn:active{transform:scale(0.97);}
+.checkout-btn svg{width:16px;height:16px;}
+
+/* ============ CHECKOUT ============ */
+.checkout-shell{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+}
+.checkout-header{
+  padding:calc(14px + var(--safe-t)) 18px 14px;
+  background:var(--white);border-bottom:1px solid var(--grey-200);
+  flex-shrink:0;
+  z-index:40;
+}
+.checkout-scroll{
+  flex:1;min-height:0;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.checkout-top-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.back-circle{
+  width:34px;height:34px;border-radius:50%;background:var(--grey-100);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.back-circle svg{width:16px;height:16px;color:var(--navy);}
+.checkout-title{font-size:16.5px;font-weight:800;color:var(--navy);}
+.progress-track{
+  display:flex;gap:6px;
+}
+.progress-seg{
+  flex:1;height:4px;border-radius:3px;background:var(--grey-200);overflow:hidden;
+}
+.progress-seg i{
+  display:block;height:100%;width:0%;background:var(--blue);border-radius:3px;
+  transition:width .35s ease;
+}
+.progress-seg.done i{width:100%;}
+.progress-seg.active i{width:100%;}
+.progress-labels{display:flex;justify-content:space-between;margin-top:7px;}
+.progress-labels span{font-size:9.5px;font-weight:700;color:var(--grey-400);text-transform:uppercase;letter-spacing:0.3px;}
+.progress-labels span.active{color:var(--blue);}
+
+.form-step{padding:18px;animation:step-in .3s ease;}
+@keyframes step-in{from{opacity:0;transform:translateX(14px);}to{opacity:1;transform:translateX(0);}}
+@media (prefers-reduced-motion:reduce){.form-step{animation:none;}}
+.form-group{margin-bottom:16px;}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field-error{font-size:11px;color:var(--danger);margin-top:6px;display:none;align-items:center;gap:4px;}
+.field-error.show{display:flex;}
+.field-error svg{width:12px;height:12px;}
+.req-input.error{border-color:var(--danger);}
+
+.review-section{
+  background:var(--white);border-radius:var(--radius-lg);padding:16px;
+  margin-bottom:14px;box-shadow:var(--shadow-sm);border:1px solid var(--grey-200);
+}
+.review-h{font-size:12.5px;font-weight:800;color:var(--grey-600);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:11px;}
+.review-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--grey-100);}
+.review-row:last-child{border:none;}
+.review-row-label{color:var(--text-dim);}
+.review-row-val{font-weight:700;color:var(--navy);text-align:right;max-width:60%;}
+.review-svc-item{padding:10px 0;border-bottom:1px solid var(--grey-100);}
+.review-svc-item:last-child{border:none;}
+.review-svc-top{display:flex;justify-content:space-between;align-items:center;}
+.review-svc-name{font-size:13.5px;font-weight:700;color:var(--navy);}
+.review-svc-price{font-size:12.5px;font-weight:700;color:var(--blue);}
+.review-total-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-top:12px;margin-top:4px;border-top:1.5px solid var(--grey-200);
+}
+.review-total-label{font-size:14px;font-weight:800;color:var(--navy);}
+.review-total-val{font-size:19px;font-weight:800;color:var(--blue);}
+
+.confirm-check{
+  display:flex;gap:12px;align-items:flex-start;
+  background:var(--white);border-radius:var(--radius-lg);padding:16px;
+  border:1.5px solid var(--grey-200);
+}
+.check-box{
+  width:22px;height:22px;border-radius:7px;border:2px solid var(--grey-400);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:all .15s ease;margin-top:1px;
+}
+.check-box.checked{background:var(--blue);border-color:var(--blue);}
+.check-box svg{width:13px;height:13px;color:#fff;opacity:0;transition:opacity .15s ease;}
+.check-box.checked svg{opacity:1;}
+.confirm-check-text{font-size:12.5px;color:var(--text-dim);line-height:1.55;}
+
+.checkout-footer{
+  flex-shrink:0;z-index:40;
+  display:flex;gap:10px;padding:14px 18px calc(14px + var(--safe-b));
+  background:var(--white);border-top:1px solid var(--grey-200);
+}
+
+/* ============ CONFIRMATION ============ */
+.confirm-screen{
+  position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 24px calc(60px + var(--safe-b));text-align:center;
+}
+.confirm-badge{
+  width:90px;height:90px;border-radius:50%;
+  background:linear-gradient(135deg,var(--success),#0d8a5f);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  margin-bottom:22px;
+  animation:badge-pop .5s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 14px 32px rgba(23,166,115,0.35);
+}
+@keyframes badge-pop{0%{transform:scale(0);opacity:0;}60%{transform:scale(1.12);}100%{transform:scale(1);opacity:1;}}
+@media (prefers-reduced-motion:reduce){.confirm-badge{animation:none;}}
+.confirm-badge svg{width:42px;height:42px;}
+.confirm-title{font-size:20px;font-weight:800;color:var(--navy);}
+.confirm-sub{font-size:13.5px;color:var(--text-dim);margin-top:8px;line-height:1.55;max-width:280px;}
+.confirm-ref{
+  margin-top:18px;background:var(--white);border:1.5px dashed var(--grey-200);
+  border-radius:14px;padding:14px 22px;
+}
+.confirm-ref-label{font-size:10.5px;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;}
+.confirm-ref-val{font-size:17px;font-weight:800;color:var(--navy);margin-top:4px;letter-spacing:0.5px;}
+.confirm-warn{
+  margin-top:16px;background:rgba(228,72,59,0.06);border:1px solid rgba(228,72,59,0.2);
+  border-radius:12px;padding:12px 14px;font-size:12px;color:var(--danger);line-height:1.5;
+  display:flex;gap:8px;text-align:left;max-width:300px;
+}
+.confirm-warn svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;}
+.confirm-actions{display:flex;flex-direction:column;gap:10px;margin-top:24px;width:100%;max-width:300px;}
+.send-btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:14px;border-radius:14px;font-size:14px;font-weight:800;
+  transition:transform .15s ease;
+}
+.send-btn:active{transform:scale(0.97);}
+.send-btn svg{width:17px;height:17px;}
+.send-whatsapp{background:#25D366;color:#fff;box-shadow:0 8px 20px rgba(37,211,102,0.3);}
+.send-email{background:var(--navy);color:#fff;box-shadow:0 8px 20px rgba(6,22,65,0.25);}
+.send-copy{background:var(--white);color:var(--navy);border:1.5px solid var(--grey-200);}
+.confirm-done-btn{margin-top:16px;font-size:13px;font-weight:700;color:var(--grey-600);padding:8px;}
+
+/* ============ MY ORDERS ============ */
+.order-card{
+  margin:0 18px 12px;background:var(--white);border-radius:var(--radius-lg);
+  padding:15px;box-shadow:var(--shadow-sm);border:1px solid var(--grey-200);
+  animation:card-in .3s ease both;
+}
+.order-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.order-ref{font-size:13.5px;font-weight:800;color:var(--navy);}
+.order-date{font-size:11px;color:var(--text-dim);margin-top:2px;}
+.order-status{
+  font-size:10px;font-weight:800;padding:4px 10px;border-radius:8px;
+  text-transform:uppercase;letter-spacing:0.3px;
+}
+.order-status.draft{background:var(--grey-100);color:var(--grey-600);}
+.order-status.ready{background:rgba(8,117,249,0.1);color:var(--blue);}
+.order-svcs{font-size:12px;color:var(--text-dim);margin-top:10px;line-height:1.5;}
+.order-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:11px;border-top:1px solid var(--grey-100);}
+.order-total{font-size:14px;font-weight:800;color:var(--blue);}
+.order-view-btn{font-size:12px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:4px;}
+.order-view-btn svg{width:13px;height:13px;}
+.order-disclaimer{
+  margin:6px 18px 16px;padding:12px 14px;background:rgba(8,117,249,0.06);
+  border-radius:12px;font-size:11.5px;color:var(--grey-600);line-height:1.5;
+  display:flex;gap:8px;
+}
+.order-disclaimer svg{width:15px;height:15px;color:var(--blue);flex-shrink:0;margin-top:1px;}
+
+/* ============ PROFILE ============ */
+.profile-header{
+  padding:calc(20px + var(--safe-t)) 18px 20px;
+  background:linear-gradient(135deg,var(--navy),var(--navy-soft));
+  display:flex;align-items:center;gap:14px;
+  border-radius:0 0 28px 28px;
+}
+.profile-avatar{
+  width:60px;height:60px;border-radius:18px;
+  background:rgba(255,255,255,0.14);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;
+  flex-shrink:0;
+}
+.profile-name{color:#fff;font-size:17px;font-weight:800;}
+.profile-local-tag{
+  display:inline-flex;align-items:center;gap:4px;margin-top:5px;
+  background:rgba(255,255,255,0.14);color:rgba(255,255,255,0.85);
+  font-size:10px;font-weight:700;padding:3px 9px;border-radius:8px;
+}
+.profile-local-tag svg{width:10px;height:10px;}
+
+.profile-section{margin:18px 18px 0;}
+.profile-section-title{font-size:12px;font-weight:800;color:var(--grey-600);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:9px;}
+.profile-field-card{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);border:1px solid var(--grey-200);overflow:hidden;}
+.profile-field{padding:13px 16px;border-bottom:1px solid var(--grey-100);}
+.profile-field:last-child{border:none;}
+.profile-field label{font-size:10.5px;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:0.3px;display:block;margin-bottom:5px;}
+.profile-field input{width:100%;border:none;outline:none;font-size:14px;font-weight:600;color:var(--navy);background:none;}
+.profile-row-item{
+  display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--grey-100);
+}
+.profile-row-item:last-child{border:none;}
+.profile-row-icon{
+  width:36px;height:36px;border-radius:11px;background:var(--blue-dim);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.profile-row-icon svg{width:17px;height:17px;}
+.profile-row-text{flex:1;}
+.profile-row-title{font-size:13.5px;font-weight:700;color:var(--navy);}
+.profile-row-sub{font-size:11px;color:var(--text-dim);margin-top:1px;}
+.profile-row-arrow{color:var(--grey-400);}
+.profile-save-btn{
+  margin:16px 18px 6px;width:calc(100% - 36px);
+  background:var(--blue);color:#fff;font-size:14px;font-weight:800;
+  padding:14px;border-radius:14px;box-shadow:var(--shadow-blue);
+  transition:transform .15s ease;
+}
+.profile-save-btn:active{transform:scale(0.97);}
+.app-version-tag{text-align:center;font-size:11px;color:var(--grey-400);padding:20px 0 6px;}
+
+/* ============ TOAST ============ */
+.toast{
+  position:absolute;left:18px;right:18px;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 14px);
+  z-index:500;
+  background:var(--navy);color:#fff;
+  padding:13px 16px;border-radius:14px;
+  display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:600;
+  box-shadow:0 10px 28px rgba(6,22,65,0.35);
+  transform:translateY(120%);opacity:0;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+  pointer-events:none;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast svg{width:17px;height:17px;color:var(--success);flex-shrink:0;}
+.toast.success svg{color:#4ade80;}
+
+/* ============ MISC ============ */
+.hidden{display:none !important;}
+.skeleton{
+  background:linear-gradient(90deg,var(--grey-100) 25%,var(--grey-200) 50%,var(--grey-100) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.4s ease infinite;
+  border-radius:var(--radius-md);
+}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none;}}
+
+/* focus visibility for accessibility */
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible{
+  outline:2.5px solid var(--blue);outline-offset:2px;
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+    <div class="phone-screen">
+      <div class="app" id="app">
+
+        <!-- ===================== SCREENS CONTAINER ===================== -->
+        <div class="screens" id="screens">
+
+          <!-- HOME -->
+          <section class="screen active" data-screen="home" id="screen-home"></section>
+
+          <!-- EXPLORE -->
+          <section class="screen" data-screen="explore" id="screen-explore"></section>
+
+          <!-- ORDERS -->
+          <section class="screen" data-screen="orders" id="screen-orders"></section>
+
+          <!-- CART -->
+          <section class="screen" data-screen="cart" id="screen-cart"></section>
+
+          <!-- PROFILE -->
+          <section class="screen" data-screen="profile" id="screen-profile"></section>
+
+          <!-- CHECKOUT (overlays as its own screen) -->
+          <section class="screen" data-screen="checkout" id="screen-checkout"></section>
+
+          <!-- CONFIRMATION -->
+          <section class="screen" data-screen="confirm" id="screen-confirm"></section>
+
+        </div>
+
+        <!-- Cart fixed summary bar (shown on cart screen only) -->
+        <div class="cart-summary-bar" id="cartSummaryBar"></div>
+
+        <!-- ===================== BOTTOM NAV ===================== -->
+        <nav class="bottom-nav" id="bottomNav">
+          <button class="nav-btn active" data-nav="home" aria-label="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5Z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-btn" data-nav="explore" aria-label="Explore">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Explore</span>
+          </button>
+          <button class="nav-btn" data-nav="orders" aria-label="My Orders">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a3 3 0 0 1 6 0v5"/><path d="M5 11h14l-1.2 9.3a2 2 0 0 1-2 1.7H8.2a2 2 0 0 1-2-1.7L5 11Z"/></svg>
+            <span>Orders</span>
+          </button>
+          <button class="nav-btn" data-nav="cart" aria-label="Cart">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21.5 7H6"/></svg>
+            <span>Cart</span>
+            <span class="nav-cart-badge" id="navCartBadge">0</span>
+          </button>
+          <button class="nav-btn" data-nav="profile" aria-label="Profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg>
+            <span>Profile</span>
+          </button>
+        </nav>
+
+        <!-- ===================== SERVICE DETAIL SHEET ===================== -->
+        <div class="sheet-overlay" id="sheetOverlay">
+          <div class="sheet" id="serviceSheet"></div>
+        </div>
+
+        <!-- ===================== TOAST ===================== -->
+        <div class="toast" id="toast"></div>
+
+      </div>
+    </div>
+    <div class="brand-footer">Frameint Customer App · v1.0 Demo</div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   ICON LIBRARY (inline SVG strings, reused across screens)
+============================================================ */
+const ICON = {
+  web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M7 21h10M12 18v3"/></svg>',
+  app:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+  brand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>',
+  video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2.5"/><path d="m16 9 6-3v12l-6-3"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5L7 22H2v-5L16 3Z"/></svg>',
+  social:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>',
+  content:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4Z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
+  deck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="13" rx="2"/><path d="m8 21 4-5 4 5"/></svg>',
+  photo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="2.5"/><circle cx="9" cy="12" r="3"/><path d="m17 10 4 7H14Z"/></svg>',
+  logo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a9 9 0 0 1 0 18 4 4 0 0 1 0-8 2 2 0 0 0 0-4 9 9 0 0 1 0-6Z"/></svg>',
+  ai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="2.5"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>',
+  chevR:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  chevL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7"/></svg>',
+  checkCirc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.5 2.5L16 9"/></svg>',
+  sparkle:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 1.8 5.4L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.6L12 2Z"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0-1 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 6"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16.5 3.5 4 4L7 21H3v-4L16.5 3.5Z"/></svg>',
+  cartIcon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21.5 7H6"/></svg>',
+  call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2.1.7 3a2 2 0 0 1-.5 2.1L8 10.1a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2-.5c1 .3 2 .6 3 .7A2 2 0 0 1 22 16.9Z"/></svg>',
+  whatsapp:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.6 14.2c-.2.6-1.3 1.2-1.9 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.6-.6-2.9-1.2-4.7-4.2-4.9-4.4-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.2-.3.5-.4.7-.4h.5c.2 0 .4 0 .6.4.2.5.7 1.8.8 1.9.1.2.1.3 0 .5-.1.2-.1.3-.3.5l-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.6-.1l.6-.7c.2-.3.4-.2.7-.1l1.7.8c.2.1.4.2.5.3.1.2.1.9-.1 1.4Z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m2 6 10 7 10-7"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 15.5A2.5 2.5 0 0 1 2.5 13V4.5A2.5 2.5 0 0 1 5 2h9A2.5 2.5 0 0 1 16.5 4.5"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5L12 2Z"/></svg>',
+  home2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9.5 9-6.5 9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5Z"/></svg>',
+  headset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2" y="13" width="5" height="7" rx="1.5"/><rect x="17" y="13" width="5" height="7" rx="1.5"/></svg>',
+};
+
+/* ============================================================
+   SERVICE DATA — single source of truth (official catalogue)
+============================================================ */
+const SERVICES = [
+  { id:'web-dev', code:'01', name:'Website Design & Development', icon:'web', category:'web',
+    desc:'Custom responsive websites built for speed, conversions, and built-in chatbot lead capture.',
+    priceMin:8000, priceMax:15000, turnaround:'~1 week', flagship:false,
+    deliverables:['Fully responsive custom website','Speed & SEO optimised build','Built-in chatbot for lead capture','Source files & basic training'],
+    requirements:[
+      {key:'siteType', label:'Website type', type:'chips', options:['Business','Portfolio','E-commerce','Landing Page','Blog']},
+      {key:'pages', label:'Approx. number of pages', type:'chips', options:['1-3','4-7','8-15','15+']},
+      {key:'style', label:'Preferred design style', type:'text', placeholder:'e.g. minimal, bold, corporate...'},
+      {key:'features', label:'Required features', type:'textarea', placeholder:'e.g. contact form, blog, payment, booking...'},
+    ]},
+  { id:'app-dev', code:'02', name:'App Development', icon:'app', category:'web',
+    desc:'Native and cross-platform mobile applications engineered to scale with automated workflows.',
+    priceMin:15000, priceMax:25000, turnaround:'~1 week', flagship:false,
+    deliverables:['Cross-platform mobile app','Scalable backend-ready architecture','Automated workflow integration','App store submission guidance'],
+    requirements:[
+      {key:'platform', label:'Target platform', type:'chips', options:['Android','iOS','Both']},
+      {key:'appType', label:'App type', type:'chips', options:['Ordering/Booking','Social','Utility','Business Tool','Other']},
+      {key:'features', label:'Core features needed', type:'textarea', placeholder:'e.g. login, payments, chat, notifications...'},
+    ]},
+  { id:'branding', code:'03', name:'Branding (Logo + Identity)', icon:'brand', category:'brand',
+    desc:'Complete visual brand identity including logo, colour system, typography, and usage guidelines.',
+    priceMin:1500, priceMax:3000, turnaround:'~1 week', flagship:false,
+    deliverables:['Primary logo + variations','Brand colour palette','Typography system','Brand usage guideline sheet'],
+    requirements:[
+      {key:'designs', label:'Number of logo concepts', type:'chips', options:['1','2','3+']},
+      {key:'style', label:'Preferred style', type:'chips', options:['Modern','Minimal','Bold','Classic','Playful']},
+      {key:'notes', label:'Brand notes', type:'textarea', placeholder:'Tell us about your brand personality...'},
+    ]},
+  { id:'video-prod', code:'04', name:'Video Production', icon:'video', category:'video',
+    desc:'Professional video shoots for brands, products, reels, and promotional campaigns.',
+    priceMin:2000, priceMax:4000, turnaround:'~1 week', flagship:false,
+    deliverables:['On-location/studio shoot','Raw + graded footage','Multiple format exports','Usage rights for your brand'],
+    requirements:[
+      {key:'videoType', label:'Video type', type:'chips', options:['Product','Brand Promo','Reel/Short','Event','Testimonial']},
+      {key:'duration', label:'Expected duration', type:'chips', options:['<30s','30-60s','1-3 min','3+ min']},
+      {key:'notes', label:'Additional details', type:'textarea', placeholder:'Location, talent, references...'},
+    ]},
+  { id:'video-edit', code:'05', name:'Video Editing', icon:'edit', category:'video',
+    desc:'Clean and engaging post-production edits for short-form reels, ads, and long-form content.',
+    priceMin:1000, priceMax:2000, turnaround:'~1 week', flagship:false,
+    deliverables:['Professional edit & colour grade','Motion graphics & captions','Royalty-free music sync','Platform-ready export sizes'],
+    requirements:[
+      {key:'format', label:'Content format', type:'chips', options:['Reel/Short','Ad','YouTube Long-form','Other']},
+      {key:'count', label:'Number of videos', type:'chips', options:['1','2-5','5+']},
+      {key:'notes', label:'Editing notes', type:'textarea', placeholder:'Style references, must-have cuts...'},
+    ]},
+  { id:'social-ai', code:'06', name:'Social Media & Daily AI Publishing', icon:'social', category:'social',
+    desc:'Daily AI-automated content publishing, content calendars, page management, and paid ad campaigns.',
+    priceMin:2500, priceMax:5000, turnaround:'~1 week setup', flagship:false,
+    deliverables:['Daily AI-automated posting','Monthly content calendar','Page management','Paid ad campaign setup'],
+    requirements:[
+      {key:'platforms', label:'Social platforms', type:'chips', options:['Instagram','Facebook','LinkedIn','YouTube','Twitter/X']},
+      {key:'volume', label:'Posting frequency desired', type:'chips', options:['Daily','3-4x/week','Weekly']},
+      {key:'notes', label:'Content focus', type:'textarea', placeholder:'Products, offers, brand story...'},
+    ]},
+  { id:'content-write', code:'07', name:'Content Writing', icon:'content', category:'content',
+    desc:'SEO-friendly articles, website copy, social captions, and clear brand storytelling.',
+    priceMin:500, priceMax:1000, turnaround:'~1 week', flagship:false,
+    deliverables:['SEO-optimised copywriting','Brand tone & voice alignment','Revision round included','Ready-to-publish formatting'],
+    requirements:[
+      {key:'contentType', label:'Content type', type:'chips', options:['Website Copy','Blog/Article','Social Captions','Product Description']},
+      {key:'volume', label:'Approx. volume', type:'chips', options:['1-2 pieces','3-5 pieces','Ongoing']},
+      {key:'notes', label:'Topic / details', type:'textarea', placeholder:'What should the content cover?'},
+    ]},
+  { id:'deck', code:'08', name:'Presentation / Assignment Decks', icon:'deck', category:'content',
+    desc:'Structured, clean slide decks designed for client pitches, company profiles, schools, and academics.',
+    priceMin:200, priceMax:500, turnaround:'~1 week', flagship:false,
+    deliverables:['Structured slide deck','Clean, professional design','Editable source file','Icon & chart visuals'],
+    requirements:[
+      {key:'deckType', label:'Deck purpose', type:'chips', options:['Business Pitch','Company Profile','School/Academic','Report']},
+      {key:'slides', label:'Approx. slide count', type:'chips', options:['5-10','10-20','20+']},
+      {key:'notes', label:'Topic & content notes', type:'textarea', placeholder:'Share the content or outline...'},
+    ]},
+  { id:'photography', code:'09', name:'Photography', icon:'photo', category:'video',
+    desc:'Product, event, and portrait photography tailored for digital channels and print collateral.',
+    priceMin:1500, priceMax:3000, turnaround:'~1 week', flagship:false,
+    deliverables:['Professional photoshoot','Edited high-res images','Digital + print ready formats','Usage rights included'],
+    requirements:[
+      {key:'shootType', label:'Shoot type', type:'chips', options:['Product','Event','Portrait','Brand/Lifestyle']},
+      {key:'count', label:'Approx. number of shots', type:'chips', options:['<20','20-50','50+']},
+      {key:'notes', label:'Location & notes', type:'textarea', placeholder:'Date, location, style references...'},
+    ]},
+  { id:'logo-standalone', code:'10', name:'Logo Design (Standalone)', icon:'logo', category:'brand',
+    desc:'A sharp, memorable standalone logo crafted for versatility across digital and print.',
+    priceMin:800, priceMax:1500, turnaround:'~1 week', flagship:false,
+    deliverables:['Primary logo design','Multiple format exports','Colour & monochrome versions','Source files included'],
+    requirements:[
+      {key:'designs', label:'Number of concepts', type:'chips', options:['1','2','3+']},
+      {key:'style', label:'Preferred style', type:'chips', options:['Modern','Minimal','Bold','Classic','Playful']},
+      {key:'notes', label:'Notes', type:'textarea', placeholder:'Describe your business and vision...'},
+    ]},
+  { id:'ai-suite', code:'11', name:'Full AI Automation Suite', icon:'ai', category:'ai',
+    desc:'Complete automation suite including Daily AI Publishing, AI Call Pickup, WhatsApp auto-replies, smart chatbots, automated follow-ups, and a central Business Control Dashboard.',
+    priceMin:18000, priceMax:35000, careMin:4000, careMax:8000, turnaround:'~1 week', flagship:true,
+    deliverables:['Daily AI-automated publishing','AI call pickup system','WhatsApp auto-reply automation','Smart chatbot integration','Automated follow-up sequences','Central Business Control Dashboard'],
+    requirements:[
+      {key:'automations', label:'Priority automations', type:'chips', options:['AI Call Pickup','WhatsApp Auto-Reply','Chatbot','Follow-ups','All of the above']},
+      {key:'volume', label:'Approx. monthly customer volume', type:'chips', options:['<100','100-500','500+']},
+      {key:'notes', label:'Business details', type:'textarea', placeholder:'Tell us about your business processes...'},
+    ]},
+];
+
+const CATEGORIES = [
+  {id:'all', label:'All', icon:'sparkle'},
+  {id:'web', label:'Websites & Apps', icon:'web'},
+  {id:'brand', label:'Branding', icon:'brand'},
+  {id:'video', label:'Video', icon:'video'},
+  {id:'social', label:'Social Media', icon:'social'},
+  {id:'content', label:'Content', icon:'content'},
+  {id:'ai', label:'AI Automation', icon:'ai'},
+];
+
+const WHATSAPP_NUMBER = '919366915733';
+const EMAIL_ADDRESS = 'frameint@gmail.com';
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+function fmtINR(n){
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+function priceRangeStr(min,max){
+  return fmtINR(min) + ' – ' + fmtINR(max);
+}
+function svcById(id){ return SERVICES.find(s=>s.id===id); }
+function escapeHtml(str){
+  if(str==null) return '';
+  return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function genRef(){
+  const d = new Date();
+  const ymd = d.getFullYear().toString().slice(2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const rand = Math.random().toString(36).slice(2,6).toUpperCase();
+  return 'FRM-' + ymd + '-' + rand;
+}
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+}
+function uid(){ return 'id'+Date.now()+Math.random().toString(36).slice(2,7); }
+
+/* ============================================================
+   STATE
+============================================================ */
+const STORAGE_KEYS = { cart:'frameint_cart_v1', orders:'frameint_orders_v1', profile:'frameint_profile_v1' };
+
+function loadJSON(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  }catch(e){ return fallback; }
+}
+function saveJSON(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){ /* storage unavailable */ }
+}
+
+const state = {
+  currentScreen:'home',
+  cart: loadJSON(STORAGE_KEYS.cart, []), // [{cartId, serviceId, requirements:{}}]
+  orders: loadJSON(STORAGE_KEYS.orders, []),
+  profile: loadJSON(STORAGE_KEYS.profile, {name:'', business:'', phone:'', whatsapp:'', email:'', city:'', state:''}),
+  aiCareEnabled:false,
+  activeSheetServiceId:null,
+  sheetReqDraft:{},
+  exploreSearch:'',
+  exploreCategory:'all',
+  homeSearch:'',
+  checkoutStep:1,
+  checkoutData:{
+    name:'', business:'', phone:'', whatsapp:'', email:'', city:'', state:'',
+    description:'', goals:'', audience:'', style:'', features:'', links:'', budget:'', timeline:'', instructions:'',
+    ackConfirmed:false
+  },
+  lastOrder:null,
+};
+
+// Restore AI care flag if suite is in cart
+function syncAiCareFlag(){
+  const hasSuite = state.cart.some(c=>c.serviceId==='ai-suite');
+  if(!hasSuite) state.aiCareEnabled = false;
+}
+syncAiCareFlag();
+
+function persistCart(){ saveJSON(STORAGE_KEYS.cart, state.cart); }
+function persistOrders(){ saveJSON(STORAGE_KEYS.orders, state.orders); }
+function persistProfile(){ saveJSON(STORAGE_KEYS.profile, state.profile); }
+
+/* ============================================================
+   TOAST
+============================================================ */
+let toastTimer=null;
+function showToast(msg, icon){
+  const el = document.getElementById('toast');
+  el.innerHTML = (icon || ICON.checkCirc) + '<span>'+escapeHtml(msg)+'</span>';
+  el.classList.add('show','success');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.classList.remove('show'); }, 2400);
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+function navigateTo(screenName){
+  state.currentScreen = screenName;
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.toggle('active', s.dataset.screen===screenName);
+  });
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.nav===screenName);
+  });
+  const navVisible = ['home','explore','orders','cart','profile'].includes(screenName);
+  document.getElementById('bottomNav').style.display = navVisible ? 'flex':'none';
+  // scroll active screen to top
+  const active = document.querySelector('.screen.active');
+  if(active) active.scrollTop = 0;
+  renderCartSummaryBar();
+}
+
+document.getElementById('bottomNav').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.nav-btn');
+  if(!btn) return;
+  navigateTo(btn.dataset.nav);
+  renderCurrentScreenIfNeeded(btn.dataset.nav);
+});
+
+function renderCurrentScreenIfNeeded(name){
+  if(name==='home') renderHome();
+  if(name==='explore') renderExplore();
+  if(name==='orders') renderOrders();
+  if(name==='cart') renderCart();
+  if(name==='profile') renderProfile();
+}
+
+/* ============================================================
+   CART LOGIC
+============================================================ */
+function cartQty(serviceId){
+  return state.cart.filter(c=>c.serviceId===serviceId).length;
+}
+function isInCart(serviceId){
+  return state.cart.some(c=>c.serviceId===serviceId);
+}
+function addToCart(serviceId, requirements){
+  // avoid duplicate entries for same service — one entry per service, requirements editable
+  const existing = state.cart.find(c=>c.serviceId===serviceId);
+  if(existing){
+    existing.requirements = requirements || existing.requirements;
+  } else {
+    state.cart.push({cartId:uid(), serviceId, requirements: requirements||{}});
+  }
+  if(serviceId==='ai-suite') state.aiCareEnabled = state.aiCareEnabled || false;
+  persistCart();
+  updateNavBadge();
+}
+function removeFromCart(cartId){
+  state.cart = state.cart.filter(c=>c.cartId!==cartId);
+  syncAiCareFlag();
+  persistCart();
+  updateNavBadge();
+}
+function cartTotals(){
+  let min=0,max=0;
+  state.cart.forEach(c=>{
+    const s = svcById(c.serviceId);
+    if(s){ min+=s.priceMin; max+=s.priceMax; }
+  });
+  const hasSuite = state.cart.some(c=>c.serviceId==='ai-suite');
+  let careMin=0, careMax=0;
+  if(hasSuite && state.aiCareEnabled){
+    const suite = svcById('ai-suite');
+    careMin = suite.careMin; careMax = suite.careMax;
+  }
+  return {min,max,careMin,careMax,hasSuite};
+}
+function updateNavBadge(){
+  const badge = document.getElementById('navCartBadge');
+  const n = state.cart.length;
+  badge.textContent = n;
+  badge.classList.toggle('show', n>0);
+}
+updateNavBadge();
+
+/* ============================================================
+   RENDER: HOME
+============================================================ */
+function renderHome(){
+  const root = document.getElementById('screen-home');
+  const popular = SERVICES.filter(s=>!s.flagship).slice(0,6);
+  const aiSuite = SERVICES.find(s=>s.flagship);
+
+  root.innerHTML = `
+    <div class="home-header">
+      <div class="home-brand">
+        <img class="home-logo" src="assets/frameint-logo.webp" alt="Frameint logo" onerror="this.style.display='none'">
+        <div>
+          <div class="home-greet-label">Welcome to</div>
+          <div class="home-greet-name">Frameint</div>
+        </div>
+      </div>
+      <div class="home-icons">
+        <button class="icon-btn" id="btnNotif" aria-label="Notifications">${ICON.bell}<span class="icon-dot"></span></button>
+        <button class="icon-btn" id="btnProfileShortcut" aria-label="Profile">${ICON.user}</button>
+      </div>
+    </div>
+
+    <div class="search-bar" id="homeSearchBar">
+      ${ICON.search}
+      <input type="text" id="homeSearchInput" placeholder="What service are you looking for?" value="${escapeHtml(state.homeSearch)}" aria-label="Search services">
+    </div>
+
+    <div class="hero-banner" id="heroBanner">
+      <div class="hero-glow"></div><div class="hero-glow2"></div>
+      <span class="hero-tag">${ICON.sparkle} Creative + Tech + AI</span>
+      <div class="hero-title">Everything Your Business Needs. One Creative Partner.</div>
+      <div class="hero-sub">From websites to AI automation — Frameint builds, brands and grows your business under one roof.</div>
+      <button class="hero-cta" id="btnExploreCta">Explore Services ${ICON.arrow}</button>
+    </div>
+
+    <div class="section-head"><span class="section-title">Quick Categories</span></div>
+    <div class="cat-scroll" id="catScroll">
+      ${CATEGORIES.filter(c=>c.id!=='all').map(c=>`
+        <button class="cat-chip" data-cat="${c.id}">
+          <span class="cat-chip-icon">${ICON[c.icon]}</span>
+          <span>${escapeHtml(c.label)}</span>
+        </button>`).join('')}
+    </div>
+
+    <div class="section-head">
+      <span class="section-title">Popular Services</span>
+      <button class="section-link" id="btnSeeAllPopular">See all</button>
+    </div>
+    <div class="pop-scroll" id="popScroll">
+      ${popular.map(s=>`
+        <button class="pop-card" data-svc="${s.id}">
+          <div class="pop-card-top">${ICON[s.icon]}<span class="pop-card-badge">#${s.code}</span></div>
+          <div class="pop-card-body">
+            <div class="pop-card-name">${escapeHtml(s.name)}</div>
+            <div class="pop-card-price">${priceRangeStr(s.priceMin,s.priceMax)}</div>
+            <div class="pop-card-foot">
+              <span class="pop-card-time">${ICON.clock} ${escapeHtml(s.turnaround)}</span>
+            </div>
+          </div>
+        </button>`).join('')}
+    </div>
+
+    <div class="ai-banner" id="aiBannerHome">
+      <span class="ai-banner-flag">${ICON.sparkle} Flagship Service</span>
+      <div class="ai-banner-title">${escapeHtml(aiSuite.name)}</div>
+      <div class="ai-banner-sub">Daily AI publishing, call pickup, WhatsApp auto-replies, smart chatbots & a central control dashboard.</div>
+      <div class="ai-banner-price">${priceRangeStr(aiSuite.priceMin,aiSuite.priceMax)} setup</div>
+      <button class="ai-banner-btn" data-svc="${aiSuite.id}">View Details ${ICON.arrow}</button>
+    </div>
+
+    <div class="section-head"><span class="section-title">How Frameint Works</span></div>
+    <div class="steps-wrap">
+      ${[
+        ['Explore Services','Browse our full catalogue and pick what your business needs.'],
+        ['Customize Requirements','Tell us your preferences for each selected service.'],
+        ['Review Your Cart','Check services, requirements and the estimated price range.'],
+        ['Submit Enquiry','Share your details and send the enquiry via WhatsApp or Email.'],
+        ['Get Your Quote','We confirm scope and final pricing in a quick consultation.'],
+      ].map((s,i)=>`
+        <div class="step-row">
+          <div class="step-num">${i+1}</div>
+          <div><div class="step-text-title">${escapeHtml(s[0])}</div><div class="step-text-sub">${escapeHtml(s[1])}</div></div>
+        </div>`).join('')}
+    </div>
+
+    <button class="support-card" id="btnSupportCard">
+      <div class="support-icon">${ICON.headset}</div>
+      <div>
+        <div class="support-title">Need help choosing?</div>
+        <div class="support-sub">Chat with our team on WhatsApp</div>
+      </div>
+      <span class="support-arrow">${ICON.chevR}</span>
+    </button>
+  `;
+
+  // Bind events
+  root.querySelector('#homeSearchInput').addEventListener('input', (e)=>{
+    state.homeSearch = e.target.value;
+  });
+  root.querySelector('#homeSearchInput').addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ goToExploreWithSearch(state.homeSearch); }
+  });
+  root.querySelector('#homeSearchBar').addEventListener('click', (e)=>{
+    if(e.target.id==='homeSearchInput') return;
+    goToExploreWithSearch('');
+  });
+  root.querySelector('#btnExploreCta').addEventListener('click', ()=>goToExploreWithSearch(''));
+  root.querySelector('#btnSeeAllPopular').addEventListener('click', ()=>goToExploreWithSearch(''));
+  root.querySelector('#btnNotif').addEventListener('click', ()=>{
+    showToast('No new notifications right now.', ICON.bell);
+  });
+  root.querySelector('#btnProfileShortcut').addEventListener('click', ()=>{
+    navigateTo('profile'); renderProfile();
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='profile'));
+  });
+  root.querySelectorAll('.cat-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      state.exploreCategory = chip.dataset.cat;
+      state.exploreSearch='';
+      navigateTo('explore'); renderExplore();
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='explore'));
+    });
+  });
+  root.querySelectorAll('.pop-card').forEach(card=>{
+    card.addEventListener('click', ()=>openServiceSheet(card.dataset.svc));
+  });
+  root.querySelector('#aiBannerHome').addEventListener('click', (e)=>{
+    openServiceSheet(e.currentTarget.querySelector('.ai-banner-btn').dataset.svc);
+  });
+  root.querySelector('#btnSupportCard').addEventListener('click', ()=>{
+    openWhatsAppChat("Hi Frameint, I'd like help choosing the right service for my business.");
+  });
+
+  function goToExploreWithSearch(q){
+    state.exploreSearch = q; state.exploreCategory='all';
+    navigateTo('explore'); renderExplore();
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='explore'));
+  }
+}
+
+/* ============================================================
+   RENDER: EXPLORE
+============================================================ */
+function renderExplore(){
+  const root = document.getElementById('screen-explore');
+  const q = state.exploreSearch.trim().toLowerCase();
+  const cat = state.exploreCategory;
+  let list = SERVICES.filter(s=>{
+    const matchesCat = cat==='all' || s.category===cat;
+    const matchesQ = !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
+    return matchesCat && matchesQ;
+  });
+  // flagship first if present in filtered set and category is 'all' or 'ai'
+  list = list.slice().sort((a,b)=> (b.flagship?1:0) - (a.flagship?1:0));
+
+  root.innerHTML = `
+    <div class="top-bar">
+      <div class="page-title">Explore Services</div>
+      <div class="page-sub">All 11 official Frameint services</div>
+    </div>
+    <div class="search-bar">
+      ${ICON.search}
+      <input type="text" id="exploreSearchInput" placeholder="Search services..." value="${escapeHtml(state.exploreSearch)}">
+      ${state.exploreSearch? `<button class="search-clear" id="exploreSearchClear">${ICON.close}</button>` : ''}
+    </div>
+    <div class="chip-row" id="exploreChipRow">
+      ${CATEGORIES.map(c=>`<button class="chip ${c.id===cat?'active':''}" data-cat="${c.id}">${escapeHtml(c.label)}</button>`).join('')}
+    </div>
+    <div class="service-list" id="exploreServiceList">
+      ${list.length? list.map(renderSvcCardHTML).join('') : `
+        <div class="empty-state">
+          <div class="empty-illus">${ICON.search}</div>
+          <div class="empty-title">No services found</div>
+          <div class="empty-sub">Try a different search term or category.</div>
+        </div>`}
+    </div>
+  `;
+
+  root.querySelector('#exploreSearchInput').addEventListener('input', (e)=>{
+    state.exploreSearch = e.target.value;
+    renderExplore();
+    // refocus after rerender
+    const inp = document.getElementById('exploreSearchInput');
+    if(inp){ inp.focus(); inp.selectionStart = inp.selectionEnd = inp.value.length; }
+  });
+  const clearBtn = root.querySelector('#exploreSearchClear');
+  if(clearBtn) clearBtn.addEventListener('click', ()=>{ state.exploreSearch=''; renderExplore(); });
+
+  root.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ state.exploreCategory = chip.dataset.cat; renderExplore(); });
+  });
+
+  bindSvcCardEvents(root);
+}
+
+function renderSvcCardHTML(s){
+  const inCart = isInCart(s.id);
+  return `
+    <div class="svc-card ${s.flagship?'flagship':''}" data-svc-card="${s.id}">
+      <div class="svc-icon">${ICON[s.icon]}</div>
+      <div class="svc-body">
+        ${s.flagship? `<span class="svc-flag-badge">${ICON.sparkle} Flagship</span><br>`:''}
+        <div class="svc-top-row">
+          <div class="svc-name">${escapeHtml(s.name)}</div>
+        </div>
+        <div class="svc-desc">${escapeHtml(s.desc)}</div>
+        <div class="svc-meta-row">
+          <span class="svc-price">${priceRangeStr(s.priceMin,s.priceMax)}${s.careMin? ' setup':''}</span>
+          <span class="svc-turnaround">${ICON.clock} ${escapeHtml(s.turnaround)}</span>
+        </div>
+        <div class="svc-bottom-row">
+          <button class="svc-view-link" data-view="${s.id}">View details</button>
+          <button class="add-btn ${inCart?'added':''}" data-add="${s.id}">
+            ${inCart? ICON.check+' Added' : ICON.plus+' Add'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function bindSvcCardEvents(root){
+  root.querySelectorAll('[data-view]').forEach(el=>{
+    el.addEventListener('click', ()=>openServiceSheet(el.dataset.view));
+  });
+  root.querySelectorAll('.svc-card').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      if(e.target.closest('[data-add]') || e.target.closest('[data-view]')) return;
+      openServiceSheet(el.dataset.svcCard);
+    });
+  });
+  root.querySelectorAll('[data-add]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = el.dataset.add;
+      if(isInCart(id)){
+        openServiceSheet(id); // already added -> let them edit/view
+        return;
+      }
+      addToCart(id, {});
+      el.classList.add('added','pulse');
+      el.innerHTML = ICON.check+' Added';
+      setTimeout(()=>el.classList.remove('pulse'), 400);
+      showToast(svcById(id).name + ' added to cart');
+    });
+  });
+}
+
+/* ============================================================
+   SERVICE DETAIL SHEET
+============================================================ */
+function openServiceSheet(serviceId){
+  const s = svcById(serviceId);
+  if(!s) return;
+  state.activeSheetServiceId = serviceId;
+  const existing = state.cart.find(c=>c.serviceId===serviceId);
+  state.sheetReqDraft = existing ? Object.assign({}, existing.requirements) : {};
+  renderServiceSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+function closeServiceSheet(){
+  document.getElementById('sheetOverlay').classList.remove('open');
+  state.activeSheetServiceId = null;
+}
+document.getElementById('sheetOverlay').addEventListener('click', (e)=>{
+  if(e.target.id==='sheetOverlay') closeServiceSheet();
+});
+
+function renderServiceSheet(){
+  const s = svcById(state.activeSheetServiceId);
+  if(!s) return;
+  const sheet = document.getElementById('serviceSheet');
+  const inCart = isInCart(s.id);
+
+  sheet.innerHTML = `
+    <div class="sheet-handle"></div>
+    <button class="sheet-close" id="sheetCloseBtn">${ICON.close}</button>
+    <div class="sheet-body">
+      <div class="sheet-icon-lg">${ICON[s.icon]}</div>
+      ${s.flagship? `<span class="sheet-flag">${ICON.sparkle} Flagship Service</span>`:''}
+      <div class="sheet-title">${escapeHtml(s.name)}</div>
+      <div class="sheet-desc">${escapeHtml(s.desc)}</div>
+
+      <div class="sheet-price-row">
+        <div class="sheet-price-col">
+          <div class="sheet-price-label">Price Range</div>
+          <div class="sheet-price-val blue">${priceRangeStr(s.priceMin,s.priceMax)}</div>
+        </div>
+        <div class="sheet-divider-v"></div>
+        <div class="sheet-price-col">
+          <div class="sheet-price-label">Turnaround</div>
+          <div class="sheet-price-val">${escapeHtml(s.turnaround)}</div>
+        </div>
+      </div>
+      ${s.careMin? `<div class="sheet-price-row"><div class="sheet-price-col"><div class="sheet-price-label">Optional Monthly AI Care</div><div class="sheet-price-val blue">${priceRangeStr(s.careMin,s.careMax)}/mo</div></div></div>`:''}
+
+      <div class="sheet-sub-h">What's Included</div>
+      <div class="deliv-list">
+        ${s.deliverables.map(d=>`<div class="deliv-item">${ICON.check}<span>${escapeHtml(d)}</span></div>`).join('')}
+      </div>
+
+      <div class="sheet-sub-h">Tell us what you need</div>
+      <div id="reqFieldsWrap">
+        ${s.requirements.map(r=>renderReqFieldHTML(r)).join('')}
+      </div>
+    </div>
+    <div class="sheet-cta-bar">
+      <button class="btn-primary ${inCart?'added':''}" id="sheetAddBtn">
+        ${inCart? ICON.check+' Update Cart' : ICON.cartIcon+' Add to Cart'}
+      </button>
+    </div>
+  `;
+
+  sheet.querySelector('#sheetCloseBtn').addEventListener('click', closeServiceSheet);
+  bindReqFieldEvents(sheet);
+  sheet.querySelector('#sheetAddBtn').addEventListener('click', ()=>{
+    addToCart(s.id, Object.assign({}, state.sheetReqDraft));
+    const btn = sheet.querySelector('#sheetAddBtn');
+    btn.classList.add('added');
+    btn.innerHTML = ICON.check+' Update Cart';
+    showToast(s.name + (inCart? ' updated in cart':' added to cart'));
+    renderCurrentScreenIfNeeded(state.currentScreen);
+    setTimeout(closeServiceSheet, 500);
+  });
+}
+
+function renderReqFieldHTML(r){
+  const val = state.sheetReqDraft[r.key] || '';
+  if(r.type==='chips'){
+    return `
+      <div class="req-field">
+        <label class="req-label">${escapeHtml(r.label)}</label>
+        <div class="req-chip-group" data-req-key="${r.key}">
+          ${r.options.map(opt=>`<button type="button" class="req-chip ${val===opt?'sel':''}" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join('')}
+        </div>
+      </div>`;
+  }
+  if(r.type==='textarea'){
+    return `
+      <div class="req-field">
+        <label class="req-label">${escapeHtml(r.label)}</label>
+        <textarea class="req-textarea" data-req-key="${r.key}" placeholder="${escapeHtml(r.placeholder||'')}">${escapeHtml(val)}</textarea>
+      </div>`;
+  }
+  return `
+    <div class="req-field">
+      <label class="req-label">${escapeHtml(r.label)}</label>
+      <input type="text" class="req-input" data-req-key="${r.key}" placeholder="${escapeHtml(r.placeholder||'')}" value="${escapeHtml(val)}">
+    </div>`;
+}
+function bindReqFieldEvents(root){
+  root.querySelectorAll('[data-req-key].req-chip-group').forEach(group=>{
+    group.querySelectorAll('.req-chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const key = group.dataset.reqKey;
+        const val = chip.dataset.val;
+        const isSel = chip.classList.contains('sel');
+        group.querySelectorAll('.req-chip').forEach(c=>c.classList.remove('sel'));
+        if(!isSel){ chip.classList.add('sel'); state.sheetReqDraft[key] = val; }
+        else { delete state.sheetReqDraft[key]; }
+      });
+    });
+  });
+  root.querySelectorAll('textarea[data-req-key], input[data-req-key]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ state.sheetReqDraft[inp.dataset.reqKey] = inp.value; });
+  });
+}
+
+/* ============================================================
+   RENDER: CART
+============================================================ */
+function reqSummaryText(serviceId, reqs){
+  const s = svcById(serviceId);
+  if(!s || !reqs) return '';
+  const parts = [];
+  s.requirements.forEach(r=>{
+    if(reqs[r.key]) parts.push(reqs[r.key].length>40? reqs[r.key].slice(0,40)+'…' : reqs[r.key]);
+  });
+  return parts.join(' · ');
+}
+
+function renderCart(){
+  const root = document.getElementById('screen-cart');
+  const totals = cartTotals();
+
+  if(state.cart.length===0){
+    root.innerHTML = `
+      <div class="top-bar"><div class="page-title">Your Cart</div></div>
+      <div class="empty-state">
+        <div class="empty-illus">${ICON.cartIcon}</div>
+        <div class="empty-title">Your cart is empty</div>
+        <div class="empty-sub">Browse our services and add what your business needs to get started.</div>
+        <button class="empty-cta" id="btnEmptyExplore">Explore Services</button>
+      </div>
+    `;
+    root.querySelector('#btnEmptyExplore').addEventListener('click', ()=>{
+      navigateTo('explore'); renderExplore();
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='explore'));
+    });
+    renderCartSummaryBar();
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="top-bar">
+      <div class="page-title">Your Cart</div>
+      <div class="page-sub">${state.cart.length} service${state.cart.length>1?'s':''} selected</div>
+    </div>
+    <div id="cartItemsWrap">
+      ${state.cart.map(c=>{
+        const s = svcById(c.serviceId);
+        if(!s) return '';
+        const reqText = reqSummaryText(c.serviceId, c.requirements);
+        return `
+        <div class="cart-item" data-cart-id="${c.cartId}">
+          <div class="cart-item-icon">${ICON[s.icon]}</div>
+          <div class="cart-item-body">
+            <div class="cart-item-name">${escapeHtml(s.name)}</div>
+            <div class="cart-item-price">${priceRangeStr(s.priceMin,s.priceMax)}</div>
+            ${reqText? `<div class="cart-item-reqs">${escapeHtml(reqText)}</div>` : `<div class="cart-item-reqs" style="color:var(--grey-400)">No requirements added yet</div>`}
+            <div class="cart-item-actions">
+              <button class="cart-action-btn" data-edit="${s.id}">${ICON.pencil} Edit requirements</button>
+              <button class="cart-action-btn danger" data-remove="${c.cartId}">${ICON.trash} Remove</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    ${totals.hasSuite? `
+    <div class="ai-care-card">
+      <div class="ai-care-icon">${ICON.ai}</div>
+      <div style="flex:1;">
+        <div class="ai-care-title">Monthly AI Care</div>
+        <div class="ai-care-sub">${priceRangeStr(svcById('ai-suite').careMin, svcById('ai-suite').careMax)}/month · optional</div>
+      </div>
+      <button class="switch ${state.aiCareEnabled?'on':''}" id="aiCareSwitch" role="switch" aria-checked="${state.aiCareEnabled}"></button>
+    </div>` : ''}
+
+    <button class="bundle-card" id="bundleEnquiryBtn">
+      <div class="bundle-icon">${ICON.sparkle}</div>
+      <div>
+        <div class="bundle-title">Need a custom bundle?</div>
+        <div class="bundle-sub">Combine several services — we'll tailor a package</div>
+      </div>
+      <span class="bundle-arrow">${ICON.chevR}</span>
+    </button>
+  `;
+
+  root.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.addEventListener('click', ()=>openServiceSheet(btn.dataset.edit));
+  });
+  root.querySelectorAll('[data-remove]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const card = btn.closest('.cart-item');
+      card.style.transition='opacity .2s ease, transform .2s ease';
+      card.style.opacity='0'; card.style.transform='translateX(30px)';
+      setTimeout(()=>{
+        removeFromCart(btn.dataset.remove);
+        renderCart();
+        showToast('Removed from cart', ICON.trash);
+      }, 180);
+    });
+  });
+  const aiSwitch = root.querySelector('#aiCareSwitch');
+  if(aiSwitch){
+    aiSwitch.addEventListener('click', ()=>{
+      state.aiCareEnabled = !state.aiCareEnabled;
+      aiSwitch.classList.toggle('on', state.aiCareEnabled);
+      renderCartSummaryBar();
+    });
+  }
+  root.querySelector('#bundleEnquiryBtn').addEventListener('click', ()=>{
+    openWhatsAppChat("Hi Frameint, I'm interested in a custom service bundle for my business. Can we discuss?");
+  });
+
+  renderCartSummaryBar();
+}
+
+function renderCartSummaryBar(){
+  const bar = document.getElementById('cartSummaryBar');
+  if(state.currentScreen!=='cart' || state.cart.length===0){
+    bar.classList.remove('show');
+    bar.innerHTML='';
+    const cartScreen = document.getElementById('screen-cart');
+    cartScreen.style.paddingBottom = '';
+    return;
+  }
+  const t = cartTotals();
+  bar.innerHTML = `
+    <div class="cart-sum-row">
+      <span class="cart-sum-label">Estimated Total${t.careMin? ' (setup)':''}</span>
+      <span class="cart-sum-val">${priceRangeStr(t.min, t.max)}</span>
+    </div>
+    ${t.careMin? `<div class="cart-sum-row" style="margin-top:-6px;margin-bottom:12px;"><span class="cart-sum-label">+ Monthly AI Care</span><span class="cart-sum-val" style="font-size:13px;">${priceRangeStr(t.careMin,t.careMax)}/mo</span></div>`:''}
+    <button class="checkout-btn" id="btnProceedCheckout">Proceed to Checkout ${ICON.arrow}</button>
+  `;
+  bar.classList.add('show');
+  bar.querySelector('#btnProceedCheckout').addEventListener('click', ()=>{
+    startCheckout();
+  });
+  // give the cart screen extra bottom padding so content isn't hidden behind the summary bar
+  const cartScreen = document.getElementById('screen-cart');
+  requestAnimationFrame(()=>{
+    const barH = bar.offsetHeight;
+    cartScreen.style.paddingBottom = 'calc(var(--nav-h) + var(--safe-b) + ' + barH + 'px + 24px)';
+  });
+}
+
+/* ============================================================
+   CHECKOUT FLOW
+============================================================ */
+function startCheckout(){
+  // prefill from profile if present
+  const cd = state.checkoutData;
+  if(!cd.name && state.profile.name) cd.name = state.profile.name;
+  if(!cd.business && state.profile.business) cd.business = state.profile.business;
+  if(!cd.phone && state.profile.phone) cd.phone = state.profile.phone;
+  if(!cd.whatsapp && state.profile.whatsapp) cd.whatsapp = state.profile.whatsapp;
+  if(!cd.email && state.profile.email) cd.email = state.profile.email;
+  if(!cd.city && state.profile.city) cd.city = state.profile.city;
+  if(!cd.state && state.profile.state) cd.state = state.profile.state;
+
+  state.checkoutStep = 1;
+  navigateTo('checkout');
+  renderCheckout();
+}
+
+const CHECKOUT_STEPS = ['Details','Project','Review','Confirm'];
+
+function renderCheckout(){
+  const root = document.getElementById('screen-checkout');
+  const step = state.checkoutStep;
+
+  root.innerHTML = `
+    <div class="checkout-shell">
+      <div class="checkout-header">
+        <div class="checkout-top-row">
+          <button class="back-circle" id="checkoutBackBtn">${step===1? ICON.close : ICON.chevL}</button>
+          <div class="checkout-title">Checkout</div>
+        </div>
+        <div class="progress-track">
+          ${CHECKOUT_STEPS.map((_,i)=>`<div class="progress-seg ${i+1<step?'done':(i+1===step?'active':'')}"><i></i></div>`).join('')}
+        </div>
+        <div class="progress-labels">
+          ${CHECKOUT_STEPS.map((l,i)=>`<span class="${i+1===step?'active':''}">${escapeHtml(l)}</span>`).join('')}
+        </div>
+      </div>
+      <div class="checkout-scroll" id="checkoutStepBody"></div>
+      <div class="checkout-footer" id="checkoutFooter"></div>
+    </div>
+  `;
+
+  root.querySelector('#checkoutBackBtn').addEventListener('click', ()=>{
+    if(step===1){ navigateTo('cart'); renderCart(); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='cart')); }
+    else { state.checkoutStep--; renderCheckout(); }
+  });
+
+  if(step===1) renderCheckoutStep1();
+  else if(step===2) renderCheckoutStep2();
+  else if(step===3) renderCheckoutStep3();
+  else if(step===4) renderCheckoutStep4();
+}
+
+function fieldErrorHTML(id){ return `<div class="field-error" id="err-${id}">${ICON.warn}<span></span></div>`; }
+function showFieldError(id, msg){
+  const el = document.getElementById('err-'+id);
+  if(!el) return;
+  el.querySelector('span').textContent = msg;
+  el.classList.add('show');
+  const input = document.getElementById(id);
+  if(input) input.classList.add('error');
+}
+function clearFieldError(id){
+  const el = document.getElementById('err-'+id);
+  if(el){ el.classList.remove('show'); }
+  const input = document.getElementById(id);
+  if(input) input.classList.remove('error');
+}
+
+function renderCheckoutStep1(){
+  const cd = state.checkoutData;
+  const body = document.getElementById('checkoutStepBody');
+  body.innerHTML = `
+    <div class="form-step">
+      <div class="form-group">
+        <label class="req-label">Full Name *</label>
+        <input type="text" class="req-input" id="f-name" value="${escapeHtml(cd.name)}" placeholder="Your full name">
+        ${fieldErrorHTML('f-name')}
+      </div>
+      <div class="form-group">
+        <label class="req-label">Business / Brand Name</label>
+        <input type="text" class="req-input" id="f-business" value="${escapeHtml(cd.business)}" placeholder="Optional">
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="req-label">Phone Number *</label>
+          <input type="tel" inputmode="tel" class="req-input" id="f-phone" value="${escapeHtml(cd.phone)}" placeholder="10-digit number">
+          ${fieldErrorHTML('f-phone')}
+        </div>
+        <div class="form-group">
+          <label class="req-label">WhatsApp Number</label>
+          <input type="tel" inputmode="tel" class="req-input" id="f-whatsapp" value="${escapeHtml(cd.whatsapp)}" placeholder="If different">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="req-label">Email Address *</label>
+        <input type="email" inputmode="email" class="req-input" id="f-email" value="${escapeHtml(cd.email)}" placeholder="you@example.com">
+        ${fieldErrorHTML('f-email')}
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="req-label">City *</label>
+          <input type="text" class="req-input" id="f-city" value="${escapeHtml(cd.city)}" placeholder="City">
+          ${fieldErrorHTML('f-city')}
+        </div>
+        <div class="form-group">
+          <label class="req-label">State</label>
+          <input type="text" class="req-input" id="f-state" value="${escapeHtml(cd.state)}" placeholder="State">
+        </div>
+      </div>
+    </div>
+  `;
+  ['f-name','f-business','f-phone','f-whatsapp','f-email','f-city','f-state'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.addEventListener('input', ()=>{
+      const map = {'f-name':'name','f-business':'business','f-phone':'phone','f-whatsapp':'whatsapp','f-email':'email','f-city':'city','f-state':'state'};
+      cd[map[id]] = el.value;
+      clearFieldError(id);
+    });
+  });
+
+  const footer = document.getElementById('checkoutFooter');
+  footer.innerHTML = `<button class="btn-primary" id="btnContinue1">Continue ${ICON.arrow}</button>`;
+  footer.querySelector('#btnContinue1').addEventListener('click', ()=>{
+    let valid=true;
+    if(!cd.name.trim()){ showFieldError('f-name','Please enter your name'); valid=false; }
+    const phoneDigits = cd.phone.replace(/\D/g,'');
+    if(phoneDigits.length<10){ showFieldError('f-phone','Enter a valid phone number'); valid=false; }
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cd.email.trim());
+    if(!emailOk){ showFieldError('f-email','Enter a valid email address'); valid=false; }
+    if(!cd.city.trim()){ showFieldError('f-city','Please enter your city'); valid=false; }
+    if(!valid) return;
+    state.checkoutStep = 2;
+    renderCheckout();
+  });
+}
+
+function renderCheckoutStep2(){
+  const cd = state.checkoutData;
+  const body = document.getElementById('checkoutStepBody');
+  body.innerHTML = `
+    <div class="form-step">
+      <div class="form-group">
+        <label class="req-label">Project Description *</label>
+        <textarea class="req-textarea" id="f-description" placeholder="Briefly describe your project...">${escapeHtml(cd.description)}</textarea>
+        ${fieldErrorHTML('f-description')}
+      </div>
+      <div class="form-group">
+        <label class="req-label">Goals</label>
+        <textarea class="req-textarea" id="f-goals" placeholder="What do you want to achieve?">${escapeHtml(cd.goals)}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="req-label">Target Audience</label>
+        <input type="text" class="req-input" id="f-audience" value="${escapeHtml(cd.audience)}" placeholder="Who are your customers?">
+      </div>
+      <div class="form-group">
+        <label class="req-label">Preferred Design Style</label>
+        <input type="text" class="req-input" id="f-style" value="${escapeHtml(cd.style)}" placeholder="e.g. modern, minimal, bold">
+      </div>
+      <div class="form-group">
+        <label class="req-label">Required Features</label>
+        <textarea class="req-textarea" id="f-features" placeholder="Any must-have features">${escapeHtml(cd.features)}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="req-label">Reference Links</label>
+        <input type="text" class="req-input" id="f-links" value="${escapeHtml(cd.links)}" placeholder="Websites/socials you like">
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="req-label">Budget</label>
+          <input type="text" class="req-input" id="f-budget" value="${escapeHtml(cd.budget)}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label class="req-label">Preferred Timeline</label>
+          <input type="text" class="req-input" id="f-timeline" value="${escapeHtml(cd.timeline)}" placeholder="e.g. 2 weeks">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="req-label">Additional Instructions</label>
+        <textarea class="req-textarea" id="f-instructions" placeholder="Anything else we should know?">${escapeHtml(cd.instructions)}</textarea>
+      </div>
+    </div>
+  `;
+  const map = {'f-description':'description','f-goals':'goals','f-audience':'audience','f-style':'style','f-features':'features','f-links':'links','f-budget':'budget','f-timeline':'timeline','f-instructions':'instructions'};
+  Object.keys(map).forEach(id=>{
+    const el = document.getElementById(id);
+    el.addEventListener('input', ()=>{ cd[map[id]] = el.value; clearFieldError(id); });
+  });
+
+  const footer = document.getElementById('checkoutFooter');
+  footer.innerHTML = `
+    <button class="btn-secondary" id="btnBack2">${ICON.chevL} Back</button>
+    <button class="btn-primary" id="btnContinue2">Continue ${ICON.arrow}</button>
+  `;
+  footer.querySelector('#btnBack2').addEventListener('click', ()=>{ state.checkoutStep=1; renderCheckout(); });
+  footer.querySelector('#btnContinue2').addEventListener('click', ()=>{
+    if(!cd.description.trim()){ showFieldError('f-description','Please describe your project'); return; }
+    state.checkoutStep = 3;
+    renderCheckout();
+  });
+}
+
+function renderCheckoutStep3(){
+  const totals = cartTotals();
+  const body = document.getElementById('checkoutStepBody');
+  body.innerHTML = `
+    <div class="form-step">
+      <div class="review-section">
+        <div class="review-h">Selected Services</div>
+        ${state.cart.map(c=>{
+          const s = svcById(c.serviceId);
+          const reqText = reqSummaryText(c.serviceId, c.requirements);
+          return `<div class="review-svc-item">
+            <div class="review-svc-top">
+              <span class="review-svc-name">${escapeHtml(s.name)}</span>
+              <span class="review-svc-price">${priceRangeStr(s.priceMin,s.priceMax)}</span>
+            </div>
+            ${reqText? `<div class="cart-item-reqs">${escapeHtml(reqText)}</div>`:''}
+          </div>`;
+        }).join('')}
+        ${totals.careMin? `<div class="review-svc-item"><div class="review-svc-top"><span class="review-svc-name">Monthly AI Care (optional)</span><span class="review-svc-price">${priceRangeStr(totals.careMin,totals.careMax)}/mo</span></div></div>`:''}
+        <div class="review-total-row">
+          <span class="review-total-label">Estimated Total</span>
+          <span class="review-total-val">${priceRangeStr(totals.min,totals.max)}</span>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="review-h">Customer Information</div>
+        <div class="review-row"><span class="review-row-label">Name</span><span class="review-row-val">${escapeHtml(state.checkoutData.name)}</span></div>
+        ${state.checkoutData.business? `<div class="review-row"><span class="review-row-label">Business</span><span class="review-row-val">${escapeHtml(state.checkoutData.business)}</span></div>`:''}
+        <div class="review-row"><span class="review-row-label">Phone</span><span class="review-row-val">${escapeHtml(state.checkoutData.phone)}</span></div>
+        <div class="review-row"><span class="review-row-label">Email</span><span class="review-row-val">${escapeHtml(state.checkoutData.email)}</span></div>
+        <div class="review-row"><span class="review-row-label">City</span><span class="review-row-val">${escapeHtml(state.checkoutData.city)}${state.checkoutData.state? ', '+escapeHtml(state.checkoutData.state):''}</span></div>
+      </div>
+
+      <div class="review-section">
+        <div class="review-h">Project Details</div>
+        <div class="review-row"><span class="review-row-label">Description</span><span class="review-row-val">${escapeHtml(state.checkoutData.description)}</span></div>
+        ${state.checkoutData.timeline? `<div class="review-row"><span class="review-row-label">Timeline</span><span class="review-row-val">${escapeHtml(state.checkoutData.timeline)}</span></div>`:''}
+        ${state.checkoutData.budget? `<div class="review-row"><span class="review-row-label">Budget</span><span class="review-row-val">${escapeHtml(state.checkoutData.budget)}</span></div>`:''}
+      </div>
+      <button class="btn-secondary" id="btnEditDetails" style="width:100%;margin-bottom:6px;">${ICON.pencil} Edit Details</button>
+    </div>
+  `;
+  body.querySelector('#btnEditDetails').addEventListener('click', ()=>{ state.checkoutStep=1; renderCheckout(); });
+
+  const footer = document.getElementById('checkoutFooter');
+  footer.innerHTML = `
+    <button class="btn-secondary" id="btnBack3">${ICON.chevL} Back</button>
+    <button class="btn-primary" id="btnContinue3">Continue ${ICON.arrow}</button>
+  `;
+  footer.querySelector('#btnBack3').addEventListener('click', ()=>{ state.checkoutStep=2; renderCheckout(); });
+  footer.querySelector('#btnContinue3').addEventListener('click', ()=>{ state.checkoutStep=4; renderCheckout(); });
+}
+
+function renderCheckoutStep4(){
+  const body = document.getElementById('checkoutStepBody');
+  const totals = cartTotals();
+  body.innerHTML = `
+    <div class="form-step">
+      <div class="review-section" style="text-align:center;">
+        <div class="sheet-icon-lg" style="margin:0 auto 14px;">${ICON.checkCirc}</div>
+        <div style="font-size:16px;font-weight:800;color:var(--navy);">Almost there!</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:6px;line-height:1.5;">Review your estimated total and confirm below to prepare your enquiry.</div>
+        <div class="review-total-row" style="justify-content:center;gap:10px;">
+          <span class="review-total-label">Estimated Total</span>
+          <span class="review-total-val">${priceRangeStr(totals.min,totals.max)}</span>
+        </div>
+      </div>
+
+      <div class="confirm-check" id="ackCheckRow">
+        <div class="check-box ${state.checkoutData.ackConfirmed?'checked':''}" id="ackCheckbox">${ICON.check}</div>
+        <div class="confirm-check-text">I understand that the displayed prices are indicative. Final quotations will be confirmed by Frameint after a brief consultation based on exact project scope.</div>
+      </div>
+    </div>
+  `;
+  const ackRow = document.getElementById('ackCheckRow');
+  const ackBox = document.getElementById('ackCheckbox');
+  ackRow.addEventListener('click', ()=>{
+    state.checkoutData.ackConfirmed = !state.checkoutData.ackConfirmed;
+    ackBox.classList.toggle('checked', state.checkoutData.ackConfirmed);
+  });
+
+  const footer = document.getElementById('checkoutFooter');
+  footer.innerHTML = `
+    <button class="btn-secondary" id="btnBack4">${ICON.chevL} Back</button>
+    <button class="btn-primary" id="btnSubmitOrder">Confirm Enquiry ${ICON.check}</button>
+  `;
+  footer.querySelector('#btnBack4').addEventListener('click', ()=>{ state.checkoutStep=3; renderCheckout(); });
+  footer.querySelector('#btnSubmitOrder').addEventListener('click', ()=>{
+    if(!state.checkoutData.ackConfirmed){
+      showToast('Please acknowledge the pricing note to continue', ICON.warn);
+      return;
+    }
+    submitOrder();
+  });
+}
+
+/* ============================================================
+   ORDER SUBMISSION
+============================================================ */
+function buildOrderSummaryText(order){
+  const lines = [];
+  lines.push('FRAMEINT — Order Enquiry');
+  lines.push('Reference: ' + order.ref);
+  lines.push('Date: ' + fmtDate(order.date));
+  lines.push('');
+  lines.push('— Customer —');
+  lines.push('Name: ' + order.customer.name);
+  if(order.customer.business) lines.push('Business: ' + order.customer.business);
+  lines.push('Phone: ' + order.customer.phone);
+  if(order.customer.whatsapp) lines.push('WhatsApp: ' + order.customer.whatsapp);
+  lines.push('Email: ' + order.customer.email);
+  lines.push('Location: ' + order.customer.city + (order.customer.state? ', '+order.customer.state:''));
+  lines.push('');
+  lines.push('— Services Requested —');
+  order.items.forEach((it,i)=>{
+    lines.push((i+1)+'. '+it.name+' ('+priceRangeStr(it.priceMin,it.priceMax)+')');
+    if(it.reqText) lines.push('   Requirements: '+it.reqText);
+  });
+  if(order.aiCare){
+    lines.push('+ Monthly AI Care: ' + priceRangeStr(order.aiCare.min, order.aiCare.max) + '/mo');
+  }
+  lines.push('');
+  lines.push('Estimated Total: ' + priceRangeStr(order.totalMin, order.totalMax));
+  lines.push('');
+  lines.push('— Project Details —');
+  lines.push('Description: ' + order.project.description);
+  if(order.project.goals) lines.push('Goals: ' + order.project.goals);
+  if(order.project.audience) lines.push('Audience: ' + order.project.audience);
+  if(order.project.style) lines.push('Style: ' + order.project.style);
+  if(order.project.features) lines.push('Features: ' + order.project.features);
+  if(order.project.links) lines.push('References: ' + order.project.links);
+  if(order.project.budget) lines.push('Budget: ' + order.project.budget);
+  if(order.project.timeline) lines.push('Timeline: ' + order.project.timeline);
+  if(order.project.instructions) lines.push('Notes: ' + order.project.instructions);
+  lines.push('');
+  lines.push('(Prices indicative — final quote confirmed after consultation.)');
+  return lines.join('\n');
+}
+
+function submitOrder(){
+  const totals = cartTotals();
+  const order = {
+    ref: genRef(),
+    date: new Date().toISOString(),
+    status:'ready',
+    customer:{
+      name:state.checkoutData.name, business:state.checkoutData.business, phone:state.checkoutData.phone,
+      whatsapp:state.checkoutData.whatsapp, email:state.checkoutData.email, city:state.checkoutData.city, state:state.checkoutData.state
+    },
+    project:{
+      description:state.checkoutData.description, goals:state.checkoutData.goals, audience:state.checkoutData.audience,
+      style:state.checkoutData.style, features:state.checkoutData.features, links:state.checkoutData.links,
+      budget:state.checkoutData.budget, timeline:state.checkoutData.timeline, instructions:state.checkoutData.instructions
+    },
+    items: state.cart.map(c=>{
+      const s = svcById(c.serviceId);
+      return {serviceId:s.id, name:s.name, priceMin:s.priceMin, priceMax:s.priceMax, reqText:reqSummaryText(c.serviceId,c.requirements)};
+    }),
+    aiCare: totals.careMin? {min:totals.careMin, max:totals.careMax} : null,
+    totalMin: totals.min, totalMax: totals.max,
+  };
+  order.summaryText = buildOrderSummaryText(order);
+
+  state.orders.unshift(order);
+  persistOrders();
+  state.lastOrder = order;
+
+  // save profile for convenience next time
+  state.profile = Object.assign({}, state.profile, {
+    name:order.customer.name, business:order.customer.business, phone:order.customer.phone,
+    whatsapp:order.customer.whatsapp, email:order.customer.email, city:order.customer.city, state:order.customer.state
+  });
+  persistProfile();
+
+  // clear cart + reset checkout draft
+  state.cart = [];
+  state.aiCareEnabled = false;
+  persistCart();
+  updateNavBadge();
+  state.checkoutData = {name:'',business:'',phone:'',whatsapp:'',email:'',city:'',state:'',description:'',goals:'',audience:'',style:'',features:'',links:'',budget:'',timeline:'',instructions:'',ackConfirmed:false};
+
+  navigateTo('confirm');
+  renderConfirm(order);
+}
+
+function renderConfirm(order){
+  const root = document.getElementById('screen-confirm');
+  root.innerHTML = `
+    <div class="confirm-screen">
+      <div class="confirm-badge">${ICON.check}</div>
+      <div class="confirm-title">Enquiry Prepared!</div>
+      <div class="confirm-sub">Your order enquiry has been saved on this device. Send it to Frameint using one of the options below to complete your request.</div>
+      <div class="confirm-ref">
+        <div class="confirm-ref-label">Enquiry Reference</div>
+        <div class="confirm-ref-val">${escapeHtml(order.ref)}</div>
+      </div>
+      <div class="confirm-warn">${ICON.warn}<span>This enquiry is not yet sent to Frameint. Tap "Send via WhatsApp" or "Send via Email" below to deliver it — nothing is submitted automatically.</span></div>
+      <div class="confirm-actions">
+        <button class="send-btn send-whatsapp" id="btnSendWhatsapp">${ICON.whatsapp} Send via WhatsApp</button>
+        <button class="send-btn send-email" id="btnSendEmail">${ICON.mail} Send via Email</button>
+        <button class="send-btn send-copy" id="btnCopySummary">${ICON.copy} Copy Order Summary</button>
+      </div>
+      <button class="confirm-done-btn" id="btnConfirmDone">Done — Back to Home</button>
+    </div>
+  `;
+  root.querySelector('#btnSendWhatsapp').addEventListener('click', ()=>openWhatsAppChat(order.summaryText));
+  root.querySelector('#btnSendEmail').addEventListener('click', ()=>openEmailDraft(order));
+  root.querySelector('#btnCopySummary').addEventListener('click', ()=>copyToClipboard(order.summaryText));
+  root.querySelector('#btnConfirmDone').addEventListener('click', ()=>{
+    navigateTo('home'); renderHome();
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='home'));
+  });
+}
+
+function openWhatsAppChat(message){
+  const url = 'https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(message);
+  window.open(url, '_blank');
+}
+function openEmailDraft(order){
+  const subject = 'Frameint Order Enquiry — ' + order.ref;
+  const url = 'mailto:'+EMAIL_ADDRESS+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(order.summaryText);
+  window.location.href = url;
+}
+function copyToClipboard(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      showToast('Order summary copied to clipboard');
+    }).catch(()=>{ fallbackCopy(text); });
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Order summary copied to clipboard');
+  }catch(e){
+    showToast('Could not copy automatically — please select manually', ICON.warn);
+  }
+}
+
+/* ============================================================
+   RENDER: MY ORDERS
+============================================================ */
+function renderOrders(){
+  const root = document.getElementById('screen-orders');
+  if(state.orders.length===0){
+    root.innerHTML = `
+      <div class="top-bar"><div class="page-title">My Orders</div></div>
+      <div class="empty-state">
+        <div class="empty-illus">${ICON.content}</div>
+        <div class="empty-title">No orders yet</div>
+        <div class="empty-sub">Enquiries you prepare will appear here as local demo records on this device.</div>
+        <button class="empty-cta" id="btnEmptyExplore2">Explore Services</button>
+      </div>
+    `;
+    root.querySelector('#btnEmptyExplore2').addEventListener('click', ()=>{
+      navigateTo('explore'); renderExplore();
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='explore'));
+    });
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="top-bar">
+      <div class="page-title">My Orders</div>
+      <div class="page-sub">${state.orders.length} local enquir${state.orders.length>1?'ies':'y'}</div>
+    </div>
+    <div class="order-disclaimer">${ICON.info}<span>These are demo records saved locally on this device only — not confirmed company orders. Reopen any enquiry below to resend it.</span></div>
+    ${state.orders.map((o,idx)=>`
+      <div class="order-card" data-order-idx="${idx}">
+        <div class="order-top">
+          <div>
+            <div class="order-ref">${escapeHtml(o.ref)}</div>
+            <div class="order-date">${escapeHtml(fmtDate(o.date))}</div>
+          </div>
+          <span class="order-status ${o.status==='draft'?'draft':'ready'}">${o.status==='draft'?'Draft':'Ready to Send'}</span>
+        </div>
+        <div class="order-svcs">${o.items.map(i=>i.name).join(', ')}</div>
+        <div class="order-bottom">
+          <span class="order-total">${priceRangeStr(o.totalMin,o.totalMax)}</span>
+          <button class="order-view-btn" data-view-order="${idx}">View & Send ${ICON.chevR}</button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+  root.querySelectorAll('[data-view-order]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const order = state.orders[parseInt(btn.dataset.viewOrder,10)];
+      navigateTo('confirm');
+      renderConfirm(order);
+    });
+  });
+}
+
+/* ============================================================
+   RENDER: PROFILE
+============================================================ */
+function renderProfile(){
+  const root = document.getElementById('screen-profile');
+  const p = state.profile;
+  const initials = (p.name||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase() || '?';
+
+  root.innerHTML = `
+    <div class="profile-header">
+      <div class="profile-avatar">${escapeHtml(initials)}</div>
+      <div>
+        <div class="profile-name">${p.name? escapeHtml(p.name) : 'Your Profile'}</div>
+        <span class="profile-local-tag">${ICON.shield} Saved locally on this device</span>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Contact Details</div>
+      <div class="profile-field-card">
+        <div class="profile-field"><label>Full Name</label><input type="text" id="p-name" value="${escapeHtml(p.name)}" placeholder="Your name"></div>
+        <div class="profile-field"><label>Business Name</label><input type="text" id="p-business" value="${escapeHtml(p.business)}" placeholder="Optional"></div>
+        <div class="profile-field"><label>Phone</label><input type="tel" id="p-phone" value="${escapeHtml(p.phone)}" placeholder="Phone number"></div>
+        <div class="profile-field"><label>WhatsApp</label><input type="tel" id="p-whatsapp" value="${escapeHtml(p.whatsapp)}" placeholder="If different"></div>
+        <div class="profile-field"><label>Email</label><input type="email" id="p-email" value="${escapeHtml(p.email)}" placeholder="Email address"></div>
+        <div class="profile-field"><label>City / State</label><input type="text" id="p-city" value="${escapeHtml(p.city)}" placeholder="City"></div>
+      </div>
+      <button class="profile-save-btn" id="btnSaveProfile">Save Changes</button>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">More</div>
+      <div class="profile-field-card">
+        <button class="profile-row-item" id="rowOrders">
+          <span class="profile-row-icon">${ICON.content}</span>
+          <div class="profile-row-text"><div class="profile-row-title">My Orders</div><div class="profile-row-sub">${state.orders.length} saved local enquiries</div></div>
+          <span class="profile-row-arrow">${ICON.chevR}</span>
+        </button>
+        <button class="profile-row-item" id="rowSupport">
+          <span class="profile-row-icon">${ICON.whatsapp}</span>
+          <div class="profile-row-text"><div class="profile-row-title">Contact Support</div><div class="profile-row-sub">+91 93669 15733 · frameint@gmail.com</div></div>
+          <span class="profile-row-arrow">${ICON.chevR}</span>
+        </button>
+        <button class="profile-row-item" id="rowPrivacy">
+          <span class="profile-row-icon">${ICON.shield}</span>
+          <div class="profile-row-text"><div class="profile-row-title">Privacy</div><div class="profile-row-sub">All data stays on this device only</div></div>
+          <span class="profile-row-arrow">${ICON.chevR}</span>
+        </button>
+        <button class="profile-row-item" id="rowAbout">
+          <span class="profile-row-icon">${ICON.info}</span>
+          <div class="profile-row-text"><div class="profile-row-title">About Frameint App</div><div class="profile-row-sub">Version 1.0 · Demo frontend</div></div>
+          <span class="profile-row-arrow">${ICON.chevR}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-version-tag">Frameint Customer App · Version 1.0</div>
+  `;
+
+  const fieldMap = {'p-name':'name','p-business':'business','p-phone':'phone','p-whatsapp':'whatsapp','p-email':'email','p-city':'city'};
+  Object.keys(fieldMap).forEach(id=>{
+    document.getElementById(id).addEventListener('input', (e)=>{ p[fieldMap[id]] = e.target.value; });
+  });
+  root.querySelector('#btnSaveProfile').addEventListener('click', ()=>{
+    persistProfile();
+    renderProfile();
+    showToast('Profile saved on this device');
+  });
+  root.querySelector('#rowOrders').addEventListener('click', ()=>{
+    navigateTo('orders'); renderOrders();
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.nav==='orders'));
+  });
+  root.querySelector('#rowSupport').addEventListener('click', ()=>{
+    openWhatsAppChat("Hi Frameint, I have a question about your services.");
+  });
+  root.querySelector('#rowPrivacy').addEventListener('click', ()=>{
+    showToast('No account or login required — your info stays on this device.', ICON.shield);
+  });
+  root.querySelector('#rowAbout').addEventListener('click', ()=>{
+    showToast('Frameint Customer App v1.0 — a service ordering demo experience.', ICON.info);
+  });
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+renderHome();
+renderExplore();
+renderOrders();
+renderCart();
+renderProfile();
+navigateTo('home');
+
+})();
+</script>
+</body>
+</html>
